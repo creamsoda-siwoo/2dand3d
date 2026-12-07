@@ -127,7 +127,23 @@
   .legend{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;font-size:13px}
   .legend span{display:flex;align-items:center;gap:6px;padding:5px 10px;border-radius:20px;background:rgba(255,255,255,.08)}
   .legend i{width:14px;height:14px;border-radius:3px;background:var(--c);box-shadow:inset -3px -3px 0 rgba(0,0,0,.25)}
-  #stageGrid{display:grid;grid-template-columns:repeat(4,minmax(0,150px));gap:10px;padding-bottom:10px}
+  #progSum{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;font-size:14px;font-weight:800}
+  #progSum span{padding:5px 12px;border-radius:20px;background:rgba(255,255,255,.12)}
+  #stageGrid{display:flex;flex-direction:column;gap:12px;padding-bottom:10px;width:min(100%,640px)}
+  .chap{padding:10px 12px 12px;border-radius:18px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12)}
+  .chap.lockedCh{opacity:.55}
+  .chHead{display:flex;justify-content:space-between;align-items:center;margin:0 4px 8px;font-weight:900;font-size:15px}
+  .chHead small{font-size:12px;opacity:.75;font-weight:800}
+  .chGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+  .card .bar{width:80%;height:6px;border-radius:3px;background:rgba(0,0,0,.15);overflow:hidden;margin-top:2px}
+  .card .bar i{display:block;height:100%;background:linear-gradient(90deg,#4df3ff,#1aa6c0)}
+  .card.perfect{background:linear-gradient(180deg,#fff6cc,#ffd95a);box-shadow:0 5px 0 #c99a12}
+  .card.perfect::after{content:"👑";position:absolute;top:3px;right:6px;font-size:13px}
+  .card.perfect .bar i{background:linear-gradient(90deg,#ffb020,#ff7a00)}
+  .card.next{outline:3px solid #ffd23f;outline-offset:2px;animation:nextGlow 1.2s ease-in-out infinite}
+  .card.next .tag{position:absolute;top:-9px;left:50%;transform:translateX(-50%);background:#ffd23f;color:#2a1d00;font-size:10px;font-weight:900;padding:2px 8px;border-radius:10px;white-space:nowrap}
+  @keyframes nextGlow{50%{box-shadow:0 5px 0 #8a93c9,0 0 18px 4px rgba(255,210,63,.7)}}
+  .card .lk{font-size:10px;opacity:.8}
   .card{pointer-events:auto;position:relative;border:0;border-radius:16px;padding:12px 8px 10px;background:linear-gradient(180deg,#eef1ff,#cfd6ff);color:var(--ink);box-shadow:0 5px 0 #8a93c9;display:flex;flex-direction:column;align-items:center;gap:3px;transition:transform .1s}
   .card:active{transform:translateY(3px)}
   .card .ico{font-size:30px;line-height:1}
@@ -151,11 +167,11 @@
     body.touch #hint,#hint{top:calc(124px + var(--sat));bottom:auto;max-width:94vw} #prog{width:110px}
     #btnJump{right:calc(18px + var(--sar))} #btnSwitch{right:calc(120px + var(--sar))} #btnDash{right:calc(30px + var(--sar))} #stats{flex-wrap:wrap;max-width:250px}
   }
-  @media (max-width:760px){ #stageGrid{grid-template-columns:repeat(4,minmax(0,1fr));width:100%} .how{grid-template-columns:1fr;width:min(100%,380px)} .how div{padding:8px} }
+  @media (max-width:760px){ .chGrid{gap:7px} .card .nm{font-size:11px} .card .gm{font-size:10px} .how{grid-template-columns:1fr;width:min(100%,380px)} .how div{padding:8px} }
   @media (max-height:520px){
     .overlay{gap:8px;padding-top:calc(12px + var(--sat));padding-bottom:calc(12px + var(--sab))} .logoPeng,.legend{display:none} .overlay h1{font-size:30px} .overlay h1 br{display:none} .bigIco{font-size:44px}
     .how{grid-template-columns:repeat(3,minmax(0,190px))} .how div{font-size:12px;padding:6px 8px} .how b{font-size:15px;margin-bottom:2px}
-    #stageGrid{grid-template-columns:repeat(6,minmax(0,110px));gap:6px} .card .nm{font-size:11px} .card .gm{font-size:10px}
+    #stageGrid{width:min(100%,560px);gap:8px} .chap{padding:6px 8px 8px} .chHead{margin-bottom:5px;font-size:13px} .chGrid{gap:6px} .card .nm{font-size:11px} .card .gm{font-size:10px}
     .card{padding:8px 6px 6px} .card .ico{font-size:22px} .big{padding:10px 30px;font-size:19px}
     #stickBase{width:110px;height:110px;bottom:calc(20px + var(--sab));left:calc(28px + var(--sal))}
     #btnJump{width:84px;height:84px;bottom:calc(22px + var(--sab))} #btnDash{width:60px;height:60px;bottom:calc(120px + var(--sab));right:calc(40px + var(--sar))} #btnSwitch{width:66px;height:66px;right:calc(122px + var(--sar));bottom:calc(18px + var(--sab))}
@@ -214,6 +230,7 @@
     <span><i style="--c:#c8902a"></i>열쇠 문</span>
   </div>
   <button id="startBtn" class="big">▶ 모험 시작</button>
+  <div id="progSum"></div>
   <div id="stageGrid"></div>
 </div>
 <div id="clear" class="overlay hidden">
@@ -577,6 +594,33 @@ const LEVELS = [
       { x0: 41, x1: 45, mode: '3D', text: '파란 벽은 <b>2D</b>에서 통과!' },
       { x0: 45, x1: 48, mode: '2D', text: '주황 벽은 <b>3D</b>에서 통과!' },
       { x0: 49, x1: 56, text: '점프 + <kbd>C</kbd> 대시로 건너자!' },
+    ],
+  },
+  { // ---------------------------------------------------------------- 14
+    name: '14. 얼음 열쇠', hue: 0.52, mode: '2D', start: [-3, 0, 0], snow: true,
+    solids: [
+      P(-5, 8, -4, 4, 0),
+      P(8, 20, -4, 4, 0, 1, ICE),
+      P(13, 16, -12, -9, 1.5, 1.5),
+      P(20, 23, -1.5, 1.5, 0, 0.6, { move: { ax: 'z', dist: 6, speed: 1.3 } }),
+      P(24, 44, -4, 6, 0),
+      P(28, 29, 0, 3.5, 3, 3), P(31, 32, 0, 3.5, 3, 3), P(28, 32, 0, 1, 3, 3),
+      P(38, 39, -4, 6, 8, 8, DOOR),
+      P(44, 47, -1.5, 1.5, 4, 0.6, { move: { ax: 'y', dist: 3.6, speed: 0.9 } }),
+      P(47, 58, -4, 4, 8, 2, ICE),
+    ],
+    keys: [[14.5, 2.6, -10.5], [30, 1, 2.5]],
+    spikes: [],
+    enemies: [{ x0: 10, x1: 18, y: 0, z: 0 }, { x0: 33, x1: 37, y: 0, z: -2 }, { x0: 50, x1: 54, y: 8, z: 0 }],
+    gems: [[3, 1.2, 0], [10, 1.2, 2.5], [21.5, 1.8, 0], [26, 1.2, 5], [34, 1.2, -3], [42, 1.2, 4], [45.5, 8.8, 0], [52, 9.2, 2.5]],
+    checkpoints: [[25, 0, -3], [41, 0, -3]],
+    goal: [56, 8, 0],
+    hints: [
+      { x0: -99, x1: 8, text: '얼음 너머 <b>황금 문</b>을 열려면 열쇠 2개가 필요하다' },
+      { x0: 10, x1: 17, mode: '2D', text: '안쪽 높은 받침대 위에 열쇠가! 2D라면 올라설 수 있다' },
+      { x0: 18, x1: 24, mode: '3D', text: '앞뒤로 움직이는 발판… 2D라면 항상 발 밑에 있다!' },
+      { x0: 24, x1: 33, mode: '2D', text: '벽 사이에 열쇠가 있다. 3D로 앞쪽에서 들어가자' },
+      { x0: 41, x1: 47, text: '엘리베이터를 타고 위로!' },
     ],
   },
 ];
@@ -1185,6 +1229,7 @@ function stageClear() {
     $('clearGems').innerHTML = L.gems.map((_, i) => `<i class="${i < stageGems ? 'got' : ''}" style="animation-delay:${0.15 + i * 0.12}s"></i>`).join('');
     $('clearInfo').innerHTML = (stageGems === L.gems.length ? '✨ 보석을 모두 모았다! 완벽해!' : `보석 <b>${stageGems} / ${L.gems.length}</b> 획득`) +
       `<br>⏱ ${fmtTime(stageTime)}${newRec ? ' <b style="color:#ffd23f">🏅 신기록!</b>' : ` (최고 ${fmtTime(prevT)})`}`;
+    $('nextBtn').textContent = `다음 · ${stageIdx + 2}. ${stageNm(stageIdx + 1)} ▶`;
     $('clear').classList.remove('hidden');
   }
 }
@@ -1370,21 +1415,48 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 // ================== 메뉴 / 입력 ==================
-const STAGE_ICONS = ['🌅', '🪜', '👻', '🦘', '🧊', '🚪', '🗼', '🏔️', '🌨️', '🔑', '💨', '💠', '🏠'];
+const STAGE_ICONS = ['🌅', '🪜', '👻', '🦘', '🧊', '🚪', '🗼', '🏔️', '🌨️', '🔑', '💨', '💠', '🏠', '🗝️'];
+const CHAPTERS = [
+  { name: '1장 · 차원 입문', from: 0, to: 3 },
+  { name: '2장 · 기묘한 장치', from: 4, to: 7 },
+  { name: '3장 · 눈과 열쇠', from: 8, to: 11 },
+  { name: '4장 · 귀환', from: 12, to: 13 },
+];
+const stageNm = i => LEVELS[i].name.replace(/^\d+\.\s*/, '');
+function nextStageIdx() { // 아직 클리어하지 않은 첫 해금 스테이지
+  for (let i = 0; i < Math.min(progress.unlocked, LEVELS.length); i++) if (!progress.cleared.includes(i)) return i;
+  return -1;
+}
 function buildStageGrid() {
   const grid = $('stageGrid'); grid.innerHTML = '';
-  const best = progress.best || {};
-  LEVELS.forEach((lv, i) => {
-    const b = document.createElement('button');
-    const locked = i >= progress.unlocked;
-    b.className = 'card' + (progress.cleared.includes(i) ? ' done' : '');
-    b.disabled = locked;
-    const nm = lv.name.replace(/^\d+\.\s*/, '');
-    b.innerHTML = `<span class="no">${i + 1}</span><span class="ico">${locked ? '🔒' : STAGE_ICONS[i]}</span><span class="nm">${nm}</span>` +
-      `<span class="gm">💎 ${best[i] || 0} / ${lv.gems.length}${progress.time && progress.time[i] ? ' · ⏱' + fmtTime(progress.time[i]) : ''}</span>`;
-    b.onclick = () => startAt(i);
-    grid.appendChild(b);
-  });
+  const best = progress.best || {}, times = progress.time || {};
+  const nx = nextStageIdx();
+  let gotAll = 0, maxAll = 0;
+  LEVELS.forEach((lv, i) => { gotAll += best[i] || 0; maxAll += lv.gems.length; });
+  $('progSum').innerHTML = `<span>🏁 클리어 ${progress.cleared.length} / ${LEVELS.length}</span><span>💎 보석 ${gotAll} / ${maxAll}</span><span style="opacity:.8">✔ 클리어 · 👑 보석 전부 · 🔒 잠김</span>`;
+  $('startBtn').textContent = nx < 0 ? '▶ 처음부터 다시' : progress.cleared.length ? `▶ 이어하기 · ${nx + 1}. ${stageNm(nx)}` : '▶ 모험 시작';
+  for (const ch of CHAPTERS) {
+    const sec = document.createElement('div'); sec.className = 'chap';
+    let cl = 0; for (let i = ch.from; i <= ch.to; i++) if (progress.cleared.includes(i)) cl++;
+    if (ch.from >= progress.unlocked) sec.classList.add('lockedCh');
+    sec.innerHTML = `<div class="chHead"><span>${ch.name}</span><small>${cl === ch.to - ch.from + 1 ? '✔ 완료' : `${cl} / ${ch.to - ch.from + 1}`}</small></div>`;
+    const g = document.createElement('div'); g.className = 'chGrid';
+    for (let i = ch.from; i <= ch.to && i < LEVELS.length; i++) {
+      const lv = LEVELS[i], b = document.createElement('button');
+      const locked = i >= progress.unlocked, done = progress.cleared.includes(i);
+      const got = best[i] || 0, perfect = done && got >= lv.gems.length;
+      b.className = 'card' + (perfect ? ' perfect' : done ? ' done' : '') + (i === nx ? ' next' : '');
+      b.disabled = locked;
+      b.title = locked ? `${i}스테이지를 클리어하면 열린다` : lv.name;
+      b.innerHTML = (i === nx ? '<span class="tag">▶ 다음</span>' : '') +
+        `<span class="no">${i + 1}</span><span class="ico">${locked ? '🔒' : STAGE_ICONS[i]}</span><span class="nm">${locked ? '???' : stageNm(i)}</span>` +
+        (locked ? `<span class="lk">${i}번을 깨면 열림</span>` :
+          `<span class="bar"><i style="width:${got / lv.gems.length * 100}%"></i></span><span class="gm">💎 ${got}/${lv.gems.length}${times[i] ? ' · ⏱' + fmtTime(times[i]) : ''}</span>`);
+      b.onclick = () => startAt(i);
+      g.appendChild(b);
+    }
+    sec.appendChild(g); grid.appendChild(sec);
+  }
 }
 function hideOverlays() { for (const id of ['title', 'clear', 'over', 'ending']) $(id).classList.add('hidden'); }
 function startAt(i) { totalGems = 0; hideOverlays(); $('hud').classList.remove('hidden'); loadStage(i); }
@@ -1394,11 +1466,12 @@ function toTitle() {
 }
 function onEnter() {
   if (!$('ending').classList.contains('hidden')) toTitle();
-  else if (state === 'title') startAt(Math.min(progress.unlocked, LEVELS.length) - 1);
+  else if (state === 'title') startAt(contIdx());
   else if (state === 'clear') { hideOverlays(); loadStage(stageIdx + 1); }
   else if (state === 'over') { hideOverlays(); loadStage(stageIdx); }
 }
-$('startBtn').onclick = () => startAt(Math.min(progress.unlocked, LEVELS.length) - 1);
+const contIdx = () => { const n = nextStageIdx(); return n < 0 ? 0 : n; };
+$('startBtn').onclick = () => startAt(contIdx());
 $('nextBtn').onclick = () => { hideOverlays(); loadStage(stageIdx + 1); };
 $('retryBtn').onclick = () => { hideOverlays(); loadStage(stageIdx); };
 $('againBtn').onclick = toTitle;
