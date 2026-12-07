@@ -1,0 +1,1495 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#121a3a">
+<title>차원 여행 펭귄</title>
+<style>
+  :root{
+    --o:#ff9f43; --o-d:#c46a12; --b:#3d8bff; --b-d:#1f5bc0;
+    --gold:#ffd23f; --gold-d:#b8860b; --pink:#ff4d6d; --ink:#14183a;
+    --glass:rgba(14,18,44,.62); --glass-b:rgba(255,255,255,.14);
+    --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px);
+    --sal:env(safe-area-inset-left,0px); --sar:env(safe-area-inset-right,0px);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;overflow:hidden;background:#121a3a;font-family:"Jua","Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:#fff;user-select:none;-webkit-user-select:none;touch-action:none;overscroll-behavior:none}
+  canvas{display:block;touch-action:none}
+  button{font:inherit;cursor:pointer}
+  .hidden{display:none !important}
+
+  /* ---------- HUD ---------- */
+  #hud{position:fixed;inset:0;pointer-events:none}
+  .glass{background:var(--glass);border:1px solid var(--glass-b);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border-radius:16px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+  #topL{position:absolute;top:calc(12px + var(--sat));left:calc(12px + var(--sal));display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+  #stageCard{display:flex;align-items:center;gap:10px;padding:8px 14px 8px 8px}
+  #stageNum{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:22px;font-weight:900;background:linear-gradient(135deg,var(--gold),#ffb020);color:var(--ink);box-shadow:0 3px 0 var(--gold-d)}
+  #stageName{font-size:15px;font-weight:800;white-space:nowrap}
+  #prog{position:relative;width:160px;height:8px;border-radius:8px;background:rgba(255,255,255,.18);margin-top:7px}
+  #progFill{position:absolute;inset:0 auto 0 0;width:0;border-radius:8px;background:linear-gradient(90deg,#7cf3ff,#4d8bff)}
+  #progPeng{position:absolute;top:50%;left:0;transform:translate(-50%,-55%);font-size:16px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.5))}
+  #progGoal{position:absolute;top:50%;right:-6px;transform:translateY(-55%);font-size:14px}
+  #stats{display:flex;gap:8px;align-items:center}
+  #hearts{display:flex;gap:4px;padding:7px 10px}
+  .heart{width:24px;height:22px;transition:transform .2s}
+  .heart path{fill:#ff4d6d;stroke:#7a0f24;stroke-width:1.5}
+  .heart.empty path{fill:rgba(255,255,255,.15);stroke:rgba(255,255,255,.35)}
+  .heart.lost{animation:lost .5s}
+  @keyframes lost{0%{transform:scale(1.6) rotate(-15deg)}100%{transform:scale(1)}}
+  #gems{display:flex;gap:8px;align-items:center;padding:7px 12px;font-size:17px;font-weight:900}
+  .gemIco{width:16px;height:16px;transform:rotate(45deg);border-radius:3px;background:linear-gradient(135deg,#d4feff,#4df3ff 45%,#1aa6c0);box-shadow:0 0 10px #4df3ff}
+  #gems.bump{animation:bump .35s}
+  @keyframes bump{40%{transform:scale(1.25)}}
+
+  #mode{position:absolute;top:calc(12px + var(--sat));left:50%;transform:translateX(-50%);display:flex;width:150px;height:46px;border-radius:30px;padding:4px;background:var(--glass);border:1px solid var(--glass-b);box-shadow:0 6px 18px rgba(0,0,0,.25);transition:transform .15s}
+  #mode .seg{flex:1;display:grid;place-items:center;font-size:20px;font-weight:900;letter-spacing:1px;z-index:1;transition:color .3s;color:rgba(255,255,255,.55)}
+  #mode .knob{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:24px;transition:left .35s cubic-bezier(.5,1.6,.5,1),background .35s}
+  #mode.d2 .knob{left:4px;background:linear-gradient(135deg,#ffc078,var(--o));box-shadow:0 3px 0 var(--o-d)}
+  #mode.d3 .knob{left:50%;background:linear-gradient(135deg,#7fb5ff,var(--b));box-shadow:0 3px 0 var(--b-d)}
+  #mode.d2 .s2{color:#3a1c00} #mode.d3 .s3{color:#fff}
+  #mode.denied{animation:shake .35s}
+  #mode.denied .knob{background:#ff3b3b !important}
+  @keyframes shake{20%,60%{transform:translateX(calc(-50% - 8px))}40%,80%{transform:translateX(calc(-50% + 8px))}}
+
+  #topR{position:absolute;top:calc(12px + var(--sat));right:calc(12px + var(--sar));display:flex;gap:8px}
+  .roundBtn{pointer-events:auto;width:46px;height:46px;border-radius:14px;border:1px solid var(--glass-b);background:var(--glass);color:#fff;font-size:20px;display:grid;place-items:center;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+  .roundBtn:active{transform:scale(.92)}
+
+  #toast{position:absolute;top:30%;left:50%;transform:translate(-50%,-50%) scale(.8);font-size:clamp(28px,6vw,48px);font-weight:900;text-shadow:0 4px 0 rgba(0,0,0,.35),0 0 30px rgba(255,210,63,.5);opacity:0;transition:opacity .4s,transform .4s;white-space:nowrap}
+  #toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+
+  #hint{position:absolute;bottom:calc(64px + var(--sab));left:50%;transform:translate(-50%,10px);display:flex;align-items:center;gap:10px;padding:8px 16px 8px 8px;max-width:min(92vw,720px);opacity:0;transition:opacity .3s,transform .3s}
+  #hint.show{opacity:1;transform:translate(-50%,0)}
+  #hint .av{flex:none;width:38px;height:38px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:24px}
+  #hintTxt{font-size:16px;line-height:1.45}
+  #hint.warn{border-color:#ff6b6b;background:rgba(80,10,20,.75)}
+
+  #controls{position:absolute;bottom:calc(12px + var(--sab));left:50%;transform:translateX(-50%);display:flex;gap:14px;padding:7px 14px;font-size:13px;white-space:nowrap;opacity:.9}
+  #controls .g{display:flex;align-items:center;gap:4px}
+  kbd{display:inline-block;min-width:22px;text-align:center;background:#fff;color:#222;border-radius:6px;padding:1px 6px;font-size:.92em;font-family:inherit;font-weight:700;box-shadow:0 2px 0 #999}
+  .tIco{display:inline-grid;place-items:center;min-width:24px;height:22px;padding:0 6px;border-radius:12px;font-size:.85em;font-weight:800;vertical-align:1px}
+  .tIco.j{background:var(--gold);color:var(--ink)} .tIco.s{background:linear-gradient(90deg,var(--o) 50%,var(--b) 50%);color:#fff} .tIco.m{background:#fff;color:var(--ink)}
+
+  /* ---------- 터치 컨트롤 ---------- */
+  #touch{position:absolute;inset:0;display:none}
+  body.touch #touch{display:block}
+  body.touch #controls{display:none}
+  body.touch #hint{bottom:auto;top:calc(66px + var(--sat))}
+  body.touch #hintTxt{font-size:14px}
+  body.touch #hint{max-width:min(46vw,460px);padding:6px 12px 6px 6px} body.touch #hint .av{width:30px;height:30px;font-size:19px}
+  #stickZone{position:absolute;left:0;bottom:0;width:45%;height:65%;pointer-events:auto;touch-action:none}
+  #stickBase{position:absolute;left:calc(40px + var(--sal));bottom:calc(36px + var(--sab));width:130px;height:130px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.08) 0 40%,rgba(255,255,255,.18) 41% 100%);border:2px solid rgba(255,255,255,.35);transition:opacity .2s}
+  #stickBase::before,#stickBase::after{content:"";position:absolute;left:50%;top:50%;background:rgba(255,255,255,.25);transform:translate(-50%,-50%)}
+  #stickBase::before{width:70%;height:2px}#stickBase::after{width:2px;height:70%}
+  #stickBase.v2::after{opacity:0}
+  #stickKnob{position:absolute;left:50%;top:50%;width:60px;height:60px;margin:-30px 0 0 -30px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#cfd6ff);box-shadow:0 4px 10px rgba(0,0,0,.4);z-index:1}
+  .tBtn{position:absolute;pointer-events:auto;touch-action:none;border:0;border-radius:50%;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;font-weight:900;box-shadow:0 6px 0 rgba(0,0,0,.3),0 8px 20px rgba(0,0,0,.3)}
+  .tBtn span{font-size:34px}.tBtn small{font-size:12px;margin-top:3px;opacity:.95}
+  .tBtn.on{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.3)}
+  #btnJump{right:calc(28px + var(--sar));bottom:calc(36px + var(--sab));width:96px;height:96px;background:radial-gradient(circle at 35% 30%,#ffe680,var(--gold));color:var(--ink)}
+  #btnSwitch{right:calc(136px + var(--sar));bottom:calc(30px + var(--sab));width:76px;height:76px;transition:background .3s}
+  #btnSwitch.d2{background:radial-gradient(circle at 35% 30%,#ffc078,var(--o))}
+  #btnSwitch.d3{background:radial-gradient(circle at 35% 30%,#9cc4ff,var(--b))}
+  #btnSwitch span{font-size:26px}
+  #btnDash{right:calc(40px + var(--sar));bottom:calc(148px + var(--sab));width:70px;height:70px;background:radial-gradient(circle at 35% 30%,#d8f6ff,#5fc8ff);color:var(--ink);transition:opacity .2s,filter .2s}
+  #btnDash span{font-size:24px}
+  #btnDash.cd{opacity:.45;filter:grayscale(.7)}
+  #timer,#keysBox{display:flex;gap:6px;align-items:center;padding:7px 12px;font-size:15px;font-weight:900;font-variant-numeric:tabular-nums}
+  #keysBox.done{background:rgba(60,140,60,.7)}
+  #flash{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 55%,rgba(255,255,255,.0) 20%,rgba(255,255,255,.55) 70%)}
+  #flash.go{animation:flash .5s ease-out}
+  #flash.d2{--fc:#ff9f43}#flash.d3{--fc:#3d8bff}
+  @keyframes flash{0%{opacity:1}100%{opacity:0}}
+  #muteBtn{position:fixed;top:calc(12px + var(--sat));right:calc(12px + var(--sar));z-index:5}
+  #hud #muteBtn{position:static}
+  .tIco.d{background:#5fc8ff;color:var(--ink)}
+  #rotateTip{position:absolute;left:50%;bottom:calc(190px + var(--sab));transform:translateX(-50%);padding:6px 14px;font-size:13px;white-space:nowrap;display:none}
+  @media (orientation:portrait){ body.touch #rotateTip{display:block} #stickBase{width:116px;height:116px} }
+
+  /* ---------- 오버레이 ---------- */
+  .overlay{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:safe center;background:radial-gradient(ellipse at 50% 30%,rgba(40,50,120,.72),rgba(8,10,28,.92));text-align:center;gap:16px;padding:calc(20px + var(--sat)) 16px calc(20px + var(--sab));overflow:auto;touch-action:pan-y}
+  .overlay h1{font-size:clamp(34px,7vw,60px);margin:0;letter-spacing:1px;line-height:1.1;text-shadow:0 5px 0 rgba(0,0,0,.35)}
+  .overlay h1 .a{color:var(--o)}.overlay h1 .b{color:#5aa2ff}
+  .overlay p{margin:0;font-size:16px;line-height:1.6;opacity:.9;max-width:640px}
+  .big{pointer-events:auto;font-size:22px;font-weight:900;padding:14px 40px;border:0;border-radius:16px;background:linear-gradient(180deg,#ffe066,var(--gold));color:#2a1d00;box-shadow:0 6px 0 var(--gold-d),0 10px 24px rgba(0,0,0,.35);transition:transform .1s}
+  .big:active{transform:translateY(4px);box-shadow:0 2px 0 var(--gold-d)}
+  .sub{pointer-events:auto;font-size:16px;font-weight:800;padding:10px 24px;border:0;border-radius:14px;background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.25)}
+  .row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;align-items:center}
+  .logoPeng{font-size:64px;animation:bob 1.6s ease-in-out infinite;display:inline-block}
+  @keyframes bob{50%{transform:translateY(-8px) rotate(5deg)}}
+  .how{display:grid;grid-template-columns:repeat(3,minmax(0,220px));gap:10px}
+  .how div{padding:12px 10px;font-size:14px;line-height:1.45}
+  .how b{display:block;font-size:20px;margin-bottom:4px}
+  .how .c2 b{color:var(--o)} .how .c3 b{color:#7fb5ff} .how .cs b{color:var(--gold)}
+  .legend{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;font-size:13px}
+  .legend span{display:flex;align-items:center;gap:6px;padding:5px 10px;border-radius:20px;background:rgba(255,255,255,.08)}
+  .legend i{width:14px;height:14px;border-radius:3px;background:var(--c);box-shadow:inset -3px -3px 0 rgba(0,0,0,.25)}
+  #stageGrid{display:grid;grid-template-columns:repeat(4,minmax(0,150px));gap:10px;padding-bottom:10px}
+  .card{pointer-events:auto;position:relative;border:0;border-radius:16px;padding:12px 8px 10px;background:linear-gradient(180deg,#eef1ff,#cfd6ff);color:var(--ink);box-shadow:0 5px 0 #8a93c9;display:flex;flex-direction:column;align-items:center;gap:3px;transition:transform .1s}
+  .card:active{transform:translateY(3px)}
+  .card .ico{font-size:30px;line-height:1}
+  .card .nm{font-size:13px;font-weight:900}
+  .card .gm{font-size:11px;opacity:.75}
+  .card .no{position:absolute;top:6px;left:8px;font-size:12px;font-weight:900;opacity:.55}
+  .card.done{background:linear-gradient(180deg,#e2ffe9,#a9f0c0);box-shadow:0 5px 0 #4caf6d}
+  .card.done::after{content:"✔";position:absolute;top:4px;right:8px;color:#1f8a46;font-weight:900}
+  .card:disabled{background:rgba(255,255,255,.12);color:rgba(255,255,255,.5);box-shadow:none;cursor:default}
+  .card:disabled .ico{filter:grayscale(1) opacity(.4)}
+  .gemRow{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  .gemRow i{width:26px;height:26px;transform:rotate(45deg);border-radius:5px;background:rgba(255,255,255,.15);border:2px solid rgba(255,255,255,.25)}
+  .gemRow i.got{background:linear-gradient(135deg,#d4feff,#4df3ff 45%,#1aa6c0);border-color:#d4feff;box-shadow:0 0 14px #4df3ff;animation:pop .4s backwards}
+  @keyframes pop{0%{transform:rotate(45deg) scale(0)}70%{transform:rotate(45deg) scale(1.3)}}
+  .bigIco{font-size:72px;line-height:1}
+  #touchHelp{display:none} body.touch #touchHelp{display:flex} body.touch #keyHelp{display:none}
+
+  @media (max-width:600px){
+    #mode{left:auto;right:calc(12px + var(--sar));transform:none;top:calc(66px + var(--sat));width:120px;height:40px} #mode .seg{font-size:16px}
+    @keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+    body.touch #hint,#hint{top:calc(124px + var(--sat));bottom:auto;max-width:94vw} #prog{width:110px}
+    #btnJump{right:calc(18px + var(--sar))} #btnSwitch{right:calc(120px + var(--sar))} #btnDash{right:calc(30px + var(--sar))} #stats{flex-wrap:wrap;max-width:250px}
+  }
+  @media (max-width:760px){ #stageGrid{grid-template-columns:repeat(4,minmax(0,1fr));width:100%} .how{grid-template-columns:1fr;width:min(100%,380px)} .how div{padding:8px} }
+  @media (max-height:520px){
+    .overlay{gap:8px;padding-top:calc(12px + var(--sat));padding-bottom:calc(12px + var(--sab))} .logoPeng,.legend{display:none} .overlay h1{font-size:30px} .overlay h1 br{display:none} .bigIco{font-size:44px}
+    .how{grid-template-columns:repeat(3,minmax(0,190px))} .how div{font-size:12px;padding:6px 8px} .how b{font-size:15px;margin-bottom:2px}
+    #stageGrid{grid-template-columns:repeat(6,minmax(0,110px));gap:6px} .card .nm{font-size:11px} .card .gm{font-size:10px}
+    .card{padding:8px 6px 6px} .card .ico{font-size:22px} .big{padding:10px 30px;font-size:19px}
+    #stickBase{width:110px;height:110px;bottom:calc(20px + var(--sab));left:calc(28px + var(--sal))}
+    #btnJump{width:84px;height:84px;bottom:calc(22px + var(--sab))} #btnDash{width:60px;height:60px;bottom:calc(120px + var(--sab));right:calc(40px + var(--sar))} #btnSwitch{width:66px;height:66px;right:calc(122px + var(--sar));bottom:calc(18px + var(--sab))}
+    body.touch #hint{top:calc(108px + var(--sat))}
+    #prog{width:120px} #stageName{font-size:13px} #stats{gap:6px} #hearts,#gems,#timer,#keysBox{padding:5px 9px;font-size:14px} .heart{width:20px;height:18px}
+  }
+</style>
+</head>
+<body>
+<div id="hud" class="hidden">
+  <div id="topL">
+    <div id="stageCard" class="glass">
+      <div id="stageNum">1</div>
+      <div><div id="stageName"></div><div id="prog"><div id="progFill"></div><div id="progGoal">💎</div><div id="progPeng">🐧</div></div></div>
+    </div>
+    <div id="stats"><div id="hearts" class="glass"></div><div id="gems" class="glass"><i class="gemIco"></i><span id="gemTxt"></span></div><div id="keysBox" class="glass hidden">🔑 <span id="keyTxt"></span></div><div id="timer" class="glass">⏱ <span id="timeTxt">0:00.0</span></div></div>
+  </div>
+  <div id="mode" class="d2"><i class="knob"></i><span class="seg s2">2D</span><span class="seg s3">3D</span></div>
+  <div id="topR"><button id="muteBtnH" class="roundBtn" title="음악">🔊</button><button id="restartBtn" class="roundBtn" title="재시작">↻</button><button id="pauseBtn" class="roundBtn" title="메뉴">☰</button></div>
+  <div id="toast"></div>
+  <div id="hint" class="glass"><div class="av">🐧</div><div id="hintTxt"></div></div>
+  <div id="controls" class="glass">
+    <span class="g"><kbd>A</kbd><kbd>D</kbd> 이동</span>
+    <span class="g"><kbd>W</kbd><kbd>S</kbd> 앞뒤 <small>(3D)</small></span>
+    <span class="g"><kbd>Space</kbd> 점프</span>
+    <span class="g"><kbd>F</kbd> 차원 전환</span>
+    <span class="g"><kbd>C</kbd> 대시</span>
+    <span class="g"><kbd>R</kbd> 재시작</span>
+  </div>
+  <div id="touch">
+    <div id="stickZone"><div id="stickBase"><div id="stickKnob"></div></div></div>
+    <button id="btnSwitch" class="tBtn d2"><span>⇄</span><small>2D·3D</small></button>
+    <button id="btnDash" class="tBtn"><span>💨</span><small>대시</small></button>
+    <button id="btnJump" class="tBtn"><span>▲</span><small>점프</small></button>
+    <div id="rotateTip" class="glass">📱↻ 가로로 돌리면 더 넓게 보여요</div>
+  </div>
+</div>
+
+<div id="flash"></div>
+<button id="muteBtn" class="roundBtn" title="음악">🔊</button>
+<div id="title" class="overlay">
+  <div><span class="logoPeng">🐧</span></div>
+  <h1><span class="a">2D</span> ⇄ <span class="b">3D</span> <br>차원 여행 펭귄</h1>
+  <div class="how">
+    <div class="glass c2"><b>▭ 2D</b>깊이가 사라져서<br>멀리 떨어진 땅도 이어진다</div>
+    <div class="glass c3"><b>⬚ 3D</b>앞뒤로 움직여서<br>막힌 벽을 돌아간다</div>
+    <div class="glass cs"><b>⇄ 전환</b><span id="keyHelp">언제든 <kbd>F</kbd> 키로</span><span id="touchHelp">언제든 <span class="tIco s">⇄</span> 버튼으로</span></div>
+  </div>
+  <div class="legend">
+    <span><i style="--c:#ff9f43"></i>2D에서만 단단함</span>
+    <span><i style="--c:#3d8bff"></i>3D에서만 단단함</span>
+    <span><i style="--c:#ff4d6d"></i>스프링</span>
+    <span><i style="--c:#bfefff"></i>얼음</span>
+    <span><i style="--c:#9aa3b5"></i>움직이는 발판</span>
+    <span><i style="--c:#d9b26f"></i>무너지는 블록</span>
+    <span><i style="--c:#c8902a"></i>열쇠 문</span>
+  </div>
+  <button id="startBtn" class="big">▶ 모험 시작</button>
+  <div id="stageGrid"></div>
+</div>
+<div id="clear" class="overlay hidden">
+  <div class="bigIco">🏆</div>
+  <h1>스테이지 클리어!</h1>
+  <div id="clearGems" class="gemRow"></div>
+  <p id="clearInfo"></p>
+  <div class="row"><button id="menuBtn1" class="sub">☰ 메뉴</button><button id="nextBtn" class="big">다음 ▶</button></div>
+</div>
+<div id="over" class="overlay hidden">
+  <div class="bigIco">💫</div>
+  <h1>쓰러졌다…</h1>
+  <p>하트를 모두 잃었다. 다시 도전하자!</p>
+  <div class="row"><button id="menuBtn2" class="sub">☰ 메뉴</button><button id="retryBtn" class="big">↻ 다시 도전</button></div>
+</div>
+<div id="ending" class="overlay hidden">
+  <div class="bigIco">🎉</div>
+  <h1>모든 차원을 정복했다!</h1>
+  <p id="endInfo"></p>
+  <button id="againBtn" class="big">타이틀로</button>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ================== 설정 ==================
+const CFG = { g: 28, speed: 6.5, jump: 10.5, spring: 20, switchTime: 0.55, dash: 14, dashTime: 0.22, dashCD: 0.45 };
+const HX = 0.4, HY = 0.8, HZ = 0.4;
+
+// 블록: x0~x1, z0~z1, 윗면 높이 top, 두께 h, 옵션 {only:'2D'|'3D', spring, ice, move:{ax,dist,speed}}
+const P = (x0, x1, z0, z1, top, h = 1, o = {}) => ({ x0, x1, z0, z1, y0: top - h, y1: top, ...o });
+// 가시: 바닥 높이 y 위에 깔림
+const S = (x0, x1, z0, z1, y) => ({ x0, x1, z0, z1, y0: y, y1: y + 0.5 });
+const ONLY2 = { only: '2D' }, ONLY3 = { only: '3D' }, SPRING = { spring: true }, ICE = { ice: true }, CR = { crumble: true }, DOOR = { door: true };
+
+const LEVELS = [
+  { // ---------------------------------------------------------------- 1
+    name: '1. 평면의 깨어남', hue: 0.08, mode: '2D', start: [-3, 0, 0],
+    solids: [
+      P(-6, 16, -6, 6, 0),
+      P(5, 6, -1.5, 1.5, 7, 7),
+      P(16, 30, -18, -12, 0),
+      P(21, 23, -18, -12, 1.5, 1.5),
+    ],
+    spikes: [],
+    enemies: [{ x0: 24, x1: 28, y: 0, z: -15 }],
+    gems: [[1, 1.2, 0], [5.5, 1.2, 3.5], [11, 2.6, 0], [18, 1.2, -15], [22, 3.2, -15]],
+    checkpoints: [[12, 0, 0]],
+    goal: [29, 0, -15],
+    hints: [
+      { x0: -99, x1: 3.3, text: '<kbd>A</kbd><kbd>D</kbd>(←→)로 이동, <kbd>Space</kbd>로 점프!' },
+      { x0: 3.3, x1: 8, mode: '2D', text: '벽이 너무 높아 넘을 수 없다! <kbd>F</kbd>를 눌러 <b>3D</b>로 전환하자' },
+      { x0: 3.3, x1: 8, mode: '3D', text: '<kbd>S</kbd>(↓)로 화면 앞쪽으로 나와서 벽 옆으로 <kbd>D</kbd>로 지나가자' },
+      { x0: 10, x1: 16.6, mode: '3D', text: '길이 끊겼다! <kbd>F</kbd>로 <b>2D</b>로 전환하면 뒤쪽 땅이 이어져 보인다' },
+      { x0: 10, x1: 16.6, mode: '2D', text: '2D에서는 깊이가 사라진다. 그대로 오른쪽으로 걸어가자!' },
+      { x0: 19, x1: 99, text: '적은 위에서 밟아 물리칠 수 있다. 빛나는 결정에 닿으면 클리어!' },
+    ],
+  },
+  { // ---------------------------------------------------------------- 2
+    name: '2. 어긋난 계단', hue: 0.33, mode: '3D', start: [-2, 0, 0],
+    solids: [
+      P(-5, 8, -5, 5, 0),
+      P(8, 11, 5, 8, 1.5),
+      P(11, 14, -8, -5, 3),
+      P(14, 17, 5, 8, 4.5),
+      P(17, 20, -8, -5, 6),
+      P(20, 34, -5, 5, 6, 2),
+      P(25, 26, -1.5, 1.5, 13, 7),
+      P(34, 44, -13, -11, 6, 0.6),
+      P(44, 56, -5, 5, 6, 2),
+    ],
+    spikes: [],
+    enemies: [{ x0: 27.5, x1: 33, y: 6, z: 0 }, { x0: 36, x1: 42, y: 6, z: -12 }, { x0: 46, x1: 52, y: 6, z: 2 }],
+    gems: [[9.5, 2.7, 6.5], [12.5, 4.2, -6.5], [15.5, 5.7, 6.5], [18.5, 7.2, -6.5], [25.5, 7.2, 3.5], [30, 8.6, 0], [39, 8, -12], [50, 7.2, -3]],
+    checkpoints: [[22, 6, 0], [46, 6, -2]],
+    goal: [54, 6, 0],
+    hints: [
+      { x0: -99, x1: 7, mode: '3D', text: '계단이 앞뒤로 흩어져 있다… 어느 차원에서 봐야 오를 수 있을까?' },
+      { x0: 7, x1: 20, mode: '2D', text: '옆에서 보니 멋진 계단이다!' },
+      { x0: 21, x1: 25, mode: '2D', text: '벽이 길을 막는다. 3D로 돌아가자' },
+      { x0: 24, x1: 27, mode: '3D', text: '벽과 겹친 위치에서는 2D로 전환할 수 없다!' },
+      { x0: 30, x1: 34.5, mode: '3D', text: '저 멀리 안쪽에 가느다란 다리가 보인다…' },
+      { x0: 44.5, x1: 99, text: '거의 다 왔다!' },
+    ],
+  },
+  { // ---------------------------------------------------------------- 3
+    name: '3. 유령 블록', hue: 0.55, mode: '3D', start: [-2, 0, 0],
+    solids: [
+      P(-5, 6, -4, 4, 0),
+      P(6, 16, -1, 1, 0, 1, ONLY2),
+      P(16, 24, -4, 4, 0),
+      P(24, 32, -1.5, 1.5, 0, 1, ONLY3),
+      P(32, 40, -4, 4, 0),
+      P(40, 43, -4, 4, 1.5, 1, ONLY2),
+      P(43, 46, -4, 4, 3, 1, ONLY2),
+      P(46, 58, -4, 4, 4.5, 5.5),
+    ],
+    spikes: [],
+    enemies: [{ x0: 17.5, x1: 23, y: 0, z: 0 }, { x0: 48, x1: 55, y: 4.5, z: 0 }],
+    gems: [[11, 1.5, 0], [20, 2.5, 2.5], [28, 1.2, 0], [44.5, 4.5, 0], [52, 6.5, -2.5]],
+    checkpoints: [[17, 0, -3], [33.5, 0, 0]],
+    goal: [56, 4.5, 0],
+    hints: [
+      { x0: -99, x1: 6, mode: '3D', text: '<b style="color:#ffb86b">주황 블록</b>은 2D에서만 실체가 있다. 지금은 유령이다!' },
+      { x0: -99, x1: 16, mode: '2D', text: '2D에서는 주황 다리가 단단하다. 건너가자!' },
+      { x0: 16, x1: 24.5, mode: '2D', text: '<b style="color:#7fb5ff">파란 블록</b>은 3D에서만 실체가 있다' },
+      { x0: 24.5, x1: 32, mode: '3D', text: '파란 다리 위에서 2D로 바꾸면… 떨어진다!' },
+      { x0: 34, x1: 46, mode: '3D', text: '주황 계단이 유령 상태다. 2D로 오르자' },
+    ],
+  },
+  { // ---------------------------------------------------------------- 4
+    name: '4. 통통 스프링', hue: 0.95, mode: '3D', start: [-2, 0, 0],
+    solids: [
+      P(-5, 18, -4, 4, 0),
+      P(14.5, 18, -2, 2, 0.5, 0.5, SPRING),
+      P(18, 30, -4, 4, 6.5, 7.5),
+      P(30, 40, -15, -10, 6.5, 2),
+      P(36, 39, -14, -11, 7, 0.5, SPRING),
+      P(41, 50, -15, -10, 12, 2),
+    ],
+    spikes: [S(10, 12, -4, 4, 0), S(21, 26, -4, 1, 6.5)],
+    enemies: [{ x0: 27.5, x1: 29.5, y: 6.5, z: 2.5 }, { x0: 32.5, x1: 35, y: 6.5, z: -12.5 }, { x0: 42, x1: 47, y: 12, z: -12.5 }],
+    gems: [[11, 2.6, 0], [16, 6, 0], [24, 7.7, 2.5], [34, 8.2, -12.5], [45, 13.4, -12.5]],
+    checkpoints: [[14, 0, -3], [31, 6.5, -11]],
+    goal: [48.5, 12, -12.5],
+    hints: [
+      { x0: -99, x1: 8.5, text: '가시에 닿으면 아프다! 점프로 뛰어넘자' },
+      { x0: 13, x1: 18, text: '빨간 <b>스프링</b>을 밟으면 높이 튀어오른다!' },
+      { x0: 19, x1: 21, mode: '2D', text: '가시밭이 길을 막는다… 3D로 보면 빈 길이 있을지도?' },
+      { x0: 27, x1: 30.5, mode: '3D', text: '안쪽 높은 땅은 2D로 이어진다' },
+    ],
+  },
+  { // ---------------------------------------------------------------- 5
+    name: '5. 미끄러운 빙하', hue: 0.5, mode: '2D', start: [-3, 0, 0],
+    solids: [
+      P(-5, 6, -4, 4, 0),
+      P(6, 20, -4, 4, 0, 1, ICE),
+      P(24, 32, -4, 4, 0),
+      P(33, 36, -1.5, 1.5, 0, 0.6, { move: { ax: 'x', dist: 3.5, speed: 1.1 } }),
+      P(41, 44, -1.5, 1.5, 0, 0.6, { move: { ax: 'z', dist: 6, speed: 1.3 } }),
+      P(47, 60, -4, 4, 0),
+      P(60, 63, -1.5, 1.5, 4, 0.6, { move: { ax: 'y', dist: 3.6, speed: 0.9 } }),
+      P(63, 72, -4, 4, 8, 2),
+    ],
+    spikes: [],
+    enemies: [{ x0: 10, x1: 18, y: 0, z: 0 }, { x0: 51, x1: 58, y: 0, z: 0 }],
+    gems: [[13, 1.2, 2.5], [22, 2.4, 0], [34.5, 2, 0], [42.5, 2, 0], [55, 1.2, -3], [61.5, 9.6, 0]],
+    checkpoints: [[26, 0, -3], [49, 0, -3]],
+    goal: [70, 8, 0],
+    hints: [
+      { x0: -99, x1: 6, text: '펭귄에게 얼음은 고향! 하지만 잘 미끄러진다' },
+      { x0: 30, x1: 40, text: '움직이는 발판에 올라타자' },
+      { x0: 39.5, x1: 46, mode: '3D', text: '앞뒤로 움직이는 발판… 2D라면 항상 발 밑에 있다!' },
+      { x0: 57, x1: 64, text: '엘리베이터를 타고 위로!' },
+    ],
+  },
+  { // ---------------------------------------------------------------- 6
+    name: '6. 엇갈린 회랑', hue: 0.15, mode: '2D', start: [-3, 0, 0],
+    solids: [
+      P(-5, 28, -5, 5, 0),
+      P(10, 11, -5, 5, 6, 6, ONLY3),
+      P(15, 16, -5, -1, 6, 6), P(15, 16, 1, 5, 6, 6),
+      P(20, 21, -5, 5, 6, 6, ONLY2),
+      P(23, 24, -5, 5, 6, 6, ONLY3),
+      P(28, 36, -1, 1, 0, 1, ONLY3),
+      P(36, 50, -5, 5, 0),
+      P(39.5, 42, 4, 5, 1.2, 0.4), P(42, 44.5, -5, -4, 1.2, 0.4), P(44.5, 46.5, 4, 5, 1.2, 0.4),
+    ],
+    spikes: [S(39.5, 46.5, -5, 5, 0)],
+    enemies: [{ x0: 4, x1: 8.5, y: 0, z: 0 }, { x0: 30, x1: 34, y: 0, z: 0 }],
+    gems: [[12.5, 1.2, 3], [15.5, 1.2, 0], [22, 1.2, 0], [32, 1.6, 0], [43.25, 2.8, 0], [25.5, 1.2, -4]],
+    checkpoints: [[26, 0, 2], [37.5, 0, -3]],
+    goal: [48.5, 0, 0],
+    hints: [
+      { x0: -99, x1: 9.5, text: '문이 연달아 있다. 문의 색을 보고 차원을 고르자' },
+      { x0: 11, x1: 15, mode: '2D', text: '틈이 있는 벽… 3D에서 가운데로 빠져나가자' },
+      { x0: 16, x1: 20, mode: '2D', text: '주황 벽은 2D에서만 단단하다' },
+      { x0: 21, x1: 23, mode: '3D', text: '다음은 파란 벽! 여기서 2D로 바꾸자' },
+      { x0: 24, x1: 28, mode: '2D', text: '파란 다리는 3D에서만 건널 수 있다' },
+      { x0: 36, x1: 39.5, mode: '3D', text: '가시밭 위 발판이 앞뒤로 흩어져 있다…' },
+    ],
+  },
+  { // ---------------------------------------------------------------- 7
+    name: '7. 차원의 탑', hue: 0.72, mode: '2D', start: [-3, 0, 0],
+    solids: [
+      P(-5, 6, -4, 4, 0),
+      P(2, 5, -12, -9, 1.5, 1.5),
+      P(-3.5, -0.5, 9, 12, 3, 0.5),
+      P(2, 5, -12, -9, 4.5, 0.5),
+      P(-3.5, -0.5, 9, 12, 6, 0.5),
+      P(2, 5, -12, -9, 7.5, 0.5),
+      P(-3.5, -0.5, 9, 12, 9, 0.5),
+      P(2, 5, -12, -9, 10.5, 0.5),
+      P(6, 30, -4, 4, 10, 10),
+      P(21, 22, -4, -0.6, 16, 6),
+      P(24, 25, 0.6, 4, 16, 6),
+      P(30, 42, 10, 14, 11.5, 2),
+    ],
+    spikes: [],
+    enemies: [{ x0: 9, x1: 19, y: 10, z: 0 }, { x0: 26, x1: 29.5, y: 10, z: -1 }, { x0: 32, x1: 38, y: 11.5, z: 12 }],
+    gems: [[3.5, 2.7, -10.5], [-2, 4.2, 10.5], [3.5, 5.7, -10.5], [-2, 7.2, 10.5], [3.5, 8.7, -10.5], [-2, 10.2, 10.5], [23, 11.2, 0], [15, 12.4, 0], [36, 12.9, 12]],
+    checkpoints: [[8, 10, 0], [31.5, 11.5, 11]],
+    goal: [40, 11.5, 12],
+    hints: [
+      { x0: -99, x1: 6, mode: '3D', text: '탑 꼭대기로 가는 발판이 너무 멀리 떨어져 있다…' },
+      { x0: -99, x1: 6, mode: '2D', text: '발판을 지그재그로 밟고 위로, 위로!' },
+      { x0: 18, x1: 21, mode: '2D', text: '기둥 사이를 3D로 지그재그로 빠져나가자' },
+      { x0: 26, x1: 30.5, mode: '3D', text: '저 높은 곳의 결정… 2D라면 닿을 것 같다' },
+    ],
+  },
+  { // ---------------------------------------------------------------- 8
+    name: '8. 엇갈린 절벽', hue: 0.85, mode: '2D', start: [-3, 0, 0],
+    solids: [
+      P(-5, 19, -4, 4, 0),
+      P(8, 9, -4, 4, 6, 6, ONLY3),
+      P(12, 13, -4, 4, 6, 6, ONLY2),
+      P(15.5, 19, -2, 2, 0.5, 0.5, SPRING),
+      P(19, 22, -4, 4, 6.5, 7.5),
+      P(22, 28, -4, 4, 5.5, 6.5),
+      P(22, 28, -1, 1, 6.5, 0.3, ONLY3),
+      P(28, 30, -4, 4, 6.5, 7.5),
+      P(30, 40, -16, -12, 6.5, 1),
+      P(41, 44, -15, -13, 6.5, 0.6, { move: { ax: 'x', dist: 4, speed: 1 } }),
+      P(50, 62, -16, -12, 6.5, 2),
+    ],
+    spikes: [S(22, 28, -4, 4, 5.5)],
+    enemies: [{ x0: 32, x1: 38, y: 6.5, z: -14 }, { x0: 52, x1: 58, y: 6.5, z: -14 }],
+    gems: [[10.5, 1.2, 0], [16, 5, 0], [25, 7.8, 0], [35, 8.2, -14], [44.5, 9, -14], [57, 8, -14]],
+    checkpoints: [[20.5, 6.5, 0], [31, 6.5, -13], [51, 6.5, -13]],
+    goal: [60, 6.5, -14],
+    hints: [
+      { x0: -99, x1: 8, mode: '2D', text: '지금까지 배운 모든 것을 사용하자!' },
+      { x0: 16, x1: 19, text: '스프링으로 절벽 위로!' },
+      { x0: 19, x1: 22, mode: '2D', text: '가시 구덩이… 3D에서만 보이는 다리가 있다' },
+    ],
+  },
+  { // ---------------------------------------------------------------- 9
+    name: '9. 무너지는 눈길', hue: 0.58, mode: '2D', start: [-3, 0, 0], snow: true,
+    solids: [
+      P(-5, 6, -4, 4, 0),
+      P(6, 9, -1.5, 1.5, 0, 0.6, CR), P(10, 13, -1.5, 1.5, 0.8, 0.6, CR), P(14, 17, -1.5, 1.5, 1.6, 0.6, CR),
+      P(17, 26, -4, 4, 1.6, 2.6),
+      P(32.5, 48, -4, 4, 1.6, 2.6),
+      P(42, 43, -4, 1, 8, 6.4),
+      P(49, 51, -1, 1, 1.6, 0.5, CR), P(52, 54, -1, 1, 1.6, 0.5, CR), P(55, 57, -1, 1, 1.6, 0.5, CR),
+      P(58, 66, -4, 4, 1.6, 2.6),
+    ],
+    spikes: [],
+    enemies: [{ x0: 19.5, x1: 25, y: 1.6, z: 0 }, { x0: 34, x1: 40, y: 1.6, z: -2 }],
+    gems: [[7.5, 1.8, 0], [11.5, 2.6, 0], [15.5, 3.4, 0], [29.2, 3.9, 0], [42.5, 2.8, 3], [53, 3.3, 0], [62, 3.3, 0]],
+    checkpoints: [[20, 1.6, -3], [34, 1.6, 2.5]],
+    goal: [64, 1.6, 0],
+    hints: [
+      { x0: -99, x1: 6, text: '모래색 블록은 밟으면 <b>무너진다!</b> 오래 서 있지 말자' },
+      { x0: 22, x1: 26.5, text: '너무 멀다! 점프한 뒤 공중에서 <kbd>C</kbd>로 <b>배 미끄럼 대시!</b>' },
+      { x0: 39, x1: 42, mode: '2D', text: '벽이 막고 있다. 3D로 돌아가자' },
+      { x0: 46, x1: 58, text: '무너지기 전에 재빨리!' },
+    ],
+  },
+  { // ---------------------------------------------------------------- 10
+    name: '10. 열쇠와 문', hue: 0.12, mode: '3D', start: [-2, 0, 0],
+    solids: [
+      P(-5, 30, -6, 8, 0),
+      P(4, 7, -12, -9, 1.5), P(7, 10, 8, 11, 3), P(10, 13, -12, -9, 4.5),
+      P(14, 15, 2, 5.5, 4, 4), P(17, 18, 2, 5.5, 4, 4), P(14, 18, 2, 3, 4, 4),
+      P(22, 23, -6, 8, 8, 8, DOOR),
+      P(36.5, 48, -4, 4, 0),
+    ],
+    keys: [[11.5, 5.6, -10.5], [16, 1, 4]],
+    spikes: [],
+    enemies: [{ x0: 24, x1: 29, y: 0, z: 0 }, { x0: 39, x1: 45, y: 0, z: 1 }],
+    gems: [[5.5, 2.7, -10.5], [8.5, 4.2, 9.5], [16, 5.2, 4], [26, 1.2, 6], [33.2, 2.4, 0], [42, 1.2, -2]],
+    checkpoints: [[25, 0, -4]],
+    goal: [46, 0, 0],
+    hints: [
+      { x0: -99, x1: 3, text: '황금 문을 열려면 <b>열쇠 2개</b>가 필요하다' },
+      { x0: 3, x1: 13, mode: '3D', text: '높은 곳의 열쇠… 흩어진 계단은 2D에서 이어진다' },
+      { x0: 13, x1: 19, mode: '2D', text: '벽 사이에 열쇠가 있다. 3D로 앞쪽에서 들어가 보자' },
+      { x0: 19, x1: 22, text: '문 앞이다. 열쇠를 모두 모았나?' },
+      { x0: 28, x1: 31, text: '멀리 뛰려면 점프 + <kbd>C</kbd> 대시!' },
+    ],
+  },
+  { // ---------------------------------------------------------------- 11
+    name: '11. 대시 협곡', hue: 0.03, mode: '2D', start: [-3, 0, 0],
+    solids: [
+      P(-5, 5, -4, 4, 0),
+      P(11.5, 15, -4, 4, 0),
+      P(15, 20, -14, -10, 0),
+      P(26.5, 30, -14, -10, 1),
+      P(30, 38, -12.5, -11.5, 1, 0.5, ONLY3),
+      P(38, 42, -14, -10, 1),
+      P(43, 45, -13, -11, 2, 0.5, CR), P(46, 48, -13, -11, 3, 0.5, CR), P(49, 51, -13, -11, 4, 0.5, CR),
+      P(52, 59, -14, -10, 4),
+      P(55.5, 59, -13.5, -10.5, 4.5, 0.5, SPRING),
+      P(59, 66, -14, -10, 10, 8),
+    ],
+    spikes: [],
+    enemies: [{ x0: 16, x1: 19, y: 0, z: -12 }, { x0: 52.5, x1: 55, y: 4, z: -12 }],
+    gems: [[8.2, 2.6, 0], [17.5, 1.2, -12], [23.3, 2.8, -12], [34, 2.2, -12], [47, 4.6, -12], [62, 11.5, -12]],
+    checkpoints: [[13, 0, 0], [39, 1, -12], [53.5, 4, -10.8]],
+    goal: [64, 10, -12],
+    hints: [
+      { x0: -99, x1: 5.5, text: '넓은 협곡! 끝에서 점프 → 공중에서 <kbd>C</kbd> 대시' },
+      { x0: 28, x1: 30.5, mode: '2D', text: '가느다란 파란 다리… 3D에서만 건널 수 있다' },
+      { x0: 41, x1: 43, text: '무너지는 계단을 단숨에!' },
+    ],
+  },
+  { // ---------------------------------------------------------------- 12
+    name: '12. 차원의 심장', hue: 0.3, mode: '2D', start: [-3, 0, 0], snow: true,
+    solids: [
+      P(-16, -11.5, -4, 4, 0),
+      P(-5, 6, -4, 4, 0),
+      P(6, 9, -4, 4, 1.5, 1, ONLY2), P(9, 12, -4, 4, 3, 1, ONLY2),
+      P(12, 30, -4, 4, 4.5, 1),
+      P(14, 16, -1, 1, 5, 0.5, SPRING),
+      P(15, 17, 6, 8, 7, 1, ONLY3),
+      P(20, 21, -4, 4, 12, 7.5, DOOR),
+      P(31, 34, -1.5, 1.5, 4.5, 0.6, { move: { ax: 'x', dist: 4, speed: 1.1 } }),
+      P(42, 60, -14, -10, 4.5, 1),
+      P(46, 47, -14, -10, 10, 5.5, ONLY3),
+      P(50, 51, -14, -12.6, 10, 5.5), P(50, 51, -10.6, -10, 10, 5.5),
+      P(54, 55, -14, -10, 10, 5.5, ONLY2),
+    ],
+    keys: [[16, 7.9, 7], [-14, 1, 0]],
+    spikes: [],
+    enemies: [{ x0: 17.5, x1: 19.5, y: 4.5, z: 2.5 }, { x0: 23, x1: 29, y: 4.5, z: 0 }, { x0: 56, x1: 59, y: 4.5, z: -12 }],
+    gems: [[-8.3, 2.6, 0], [7.5, 2.7, 0], [10.5, 4.2, 0], [15, 10, 0], [26, 6, -3], [36, 7, 0], [48.5, 5.7, -11.5], [57, 6.4, -12]],
+    checkpoints: [[12.8, 4.5, -3], [22.5, 4.5, -2], [43, 4.5, -12]],
+    goal: [59, 4.5, -12],
+    hints: [
+      { x0: -99, x1: -4, text: '왼쪽 절벽 너머에 열쇠가 있다! 점프 + <kbd>C</kbd> 대시' },
+      { x0: -4, x1: 6, mode: '3D', text: '주황 계단은 2D에서만 밟을 수 있다' },
+      { x0: 12, x1: 17, text: '스프링 위… 3D에서 파란 기둥 위로 떨어지면 열쇠!' },
+      { x0: 17, x1: 20, text: '마지막 문. 열쇠 2개가 필요하다' },
+      { x0: 30, x1: 41, mode: '3D', text: '발판에 탄 채로 2D로 바꾸면 안쪽 땅에 닿는다' },
+      { x0: 42, x1: 60, text: '세 개의 문, 각각 어울리는 차원으로!' },
+    ],
+  },  { // ---------------------------------------------------------------- 13
+    name: '13. 귀환의 길', hue: 0.42, mode: '3D', start: [-2, 0, 0],
+    solids: [
+      P(-5, 8, -4, 4, 0),
+      P(8, 14, -1, 1, 0, 1, ONLY2),
+      P(14, 22, -4, 4, 0),
+      P(19.5, 22, -2, 2, 0.5, 0.5, SPRING),
+      P(22, 32, -4, 4, 4, 5),
+      P(33, 35, -1, 1, 4, 0.5, CR), P(36.5, 38.5, -1, 1, 4, 0.5, CR),
+      P(40, 50, -4, 4, 4, 5),
+      P(44, 45, -4, 4, 10, 6, ONLY3),
+      P(47.5, 48.5, -4, 4, 10, 6, ONLY2),
+      P(56, 66, -4, 4, 4, 5),
+    ],
+    spikes: [],
+    enemies: [{ x0: 15, x1: 18.5, y: 0, z: 2.5 }, { x0: 24, x1: 30, y: 4, z: 0 }, { x0: 58, x1: 62, y: 4, z: 0 }],
+    gems: [[4, 1.2, 3], [11, 1.2, 0], [20.5, 6, 0], [27, 5.2, 2.5], [34, 5.8, 0], [37.5, 5.8, 0], [46, 5.2, 0], [53, 6, 0], [62, 5.2, -2.5]],
+    checkpoints: [[15, 0, -3], [41, 4, -3], [57, 4, -3]],
+    goal: [64, 4, 0],
+    hints: [
+      { x0: -99, x1: 7, mode: '3D', text: '마지막 여행! 지금까지 배운 것을 떠올려 보자' },
+      { x0: 6, x1: 14, mode: '3D', text: '주황 다리는 <b>2D</b>에서만 건널 수 있다' },
+      { x0: 17, x1: 22, text: '스프링을 밟고 높은 곳으로!' },
+      { x0: 31, x1: 40, text: '무너지는 발판! 멈추지 말고 건너자' },
+      { x0: 41, x1: 45, mode: '3D', text: '파란 벽은 <b>2D</b>에서 통과!' },
+      { x0: 45, x1: 48, mode: '2D', text: '주황 벽은 <b>3D</b>에서 통과!' },
+      { x0: 49, x1: 56, text: '점프 + <kbd>C</kbd> 대시로 건너자!' },
+    ],
+  },
+];
+
+// ================== 렌더러 / 씬 ==================
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const BG2 = new THREE.Color('#f6e4b8'), BG3 = new THREE.Color('#8fcbff');
+scene.background = BG2.clone();
+const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.3, 2000);
+const ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 2000);
+const VIEW_H2 = 8, VIEW_H3 = 6.5;
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x556677, 0.75));
+const sun = new THREE.DirectionalLight(0xffffff, 0.8);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 120 });
+sun.shadow.bias = -0.0005;
+scene.add(sun, sun.target);
+
+let world = new THREE.Group();
+scene.add(world);
+
+// ================== 펭귄 ==================
+const peng = new THREE.Group();     // 위치/방향
+const pengBody = new THREE.Group(); // 뒤뚱거림
+peng.add(pengBody);
+const flippers = [];
+{
+  const mat = c => new THREE.MeshStandardMaterial({ color: c, roughness: .55 });
+  const black = mat(0x1e2433), white = mat(0xfdfdfd), orange = mat(0xffa21f);
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.5, 24, 18), black);
+  body.scale.set(1, 1.5, 0.95); body.position.y = -0.03; body.castShadow = true;
+  const belly = new THREE.Mesh(new THREE.SphereGeometry(0.42, 20, 16), white);
+  belly.scale.set(0.85, 1.25, 0.62); belly.position.set(0, -0.15, 0.2);
+  const face = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 12), white);
+  face.scale.set(1, 0.75, 0.6); face.position.set(0, 0.36, 0.3);
+  const eyeW = new THREE.MeshBasicMaterial({ color: 0x111111 });
+  const e1 = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 8), eyeW); e1.position.set(-0.13, 0.42, 0.45);
+  const e2 = e1.clone(); e2.position.x = 0.13;
+  const shine = new THREE.Mesh(new THREE.SphereGeometry(0.022, 6, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+  const s1 = shine.clone(); s1.position.set(-0.11, 0.45, 0.51); const s2 = shine.clone(); s2.position.set(0.15, 0.45, 0.51);
+  const beak = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.26, 10), orange);
+  beak.rotation.x = Math.PI / 2; beak.position.set(0, 0.3, 0.55);
+  const cheek = new THREE.MeshBasicMaterial({ color: 0xff9fb0 });
+  const c1 = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), cheek); c1.position.set(-0.23, 0.3, 0.42); c1.scale.z = 0.4;
+  const c2 = c1.clone(); c2.position.x = 0.23;
+  const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.44, 0.075, 8, 24), mat(0xff4d6d));
+  scarf.rotation.x = Math.PI / 2; scarf.position.y = 0.12;
+  const tail = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.42, 0.08), scarf.material);
+  tail.position.set(0.18, -0.08, -0.47); tail.rotation.z = 0.2;
+  for (const sx of [-1, 1]) {
+    const pivot = new THREE.Group(); pivot.position.set(sx * 0.46, 0.12, 0);
+    const f = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 10), black);
+    f.scale.set(0.22, 1.1, 0.55); f.position.y = -0.3; f.castShadow = true;
+    pivot.add(f); pivot.rotation.z = sx * 0.25; pivot.userData.side = sx;
+    flippers.push(pivot); pengBody.add(pivot);
+  }
+  for (const sx of [-0.18, 0.18]) {
+    const foot = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), orange);
+    foot.scale.set(1, 0.35, 1.5); foot.position.set(sx, -0.77, 0.12);
+    peng.add(foot);
+  }
+  pengBody.add(body, belly, face, e1, e2, s1, s2, beak, c1, c2, scarf, tail);
+}
+scene.add(peng);
+
+// ================== 상태 ==================
+const player = { pos: new THREE.Vector3(), vel: new THREE.Vector3(), grounded: false, ground: null, coyote: 0, jumpBuf: 0, rot: 0,
+  face: 1, dashT: 0, dashCD: 0, dashReq: 0, canDash: true, dashDir: new THREE.Vector3() };
+let L, solids = [], spikes = [], enemies = [], gems = [], cps = [], goal = null, movers = [], crumbles = [], keyItems = [], keyGot = 0;
+let stageTime = 0, backdrop = null, snow = null;
+let mode = '2D', modeT = 0, modeTarget = 0, switching = false;
+let hearts = 3, stageIdx = 0, invuln = 0, state = 'title';
+let stageGems = 0, totalGems = 0, respawnPt = null, time = 0, physT = 0;
+const camTarget = new THREE.Vector3();
+const keys = {};
+
+const $ = id => document.getElementById(id);
+const lerp = (a, b, t) => a + (b - a) * t;
+const approach = (v, t, d) => v < t ? Math.min(v + d, t) : Math.max(v - d, t);
+const EPS = 1e-5; // 부동소수점 오차로 블록 옆면에 걸리는 것 방지
+const hit = (a, b, d3) => a.x0 < b.x1 - EPS && a.x1 > b.x0 + EPS && a.y0 < b.y1 - EPS && a.y1 > b.y0 + EPS && (!d3 || (a.z0 < b.z1 - EPS && a.z1 > b.z0 + EPS));
+const pbox = p => ({ x0: p.x - HX, x1: p.x + HX, y0: p.y - HY, y1: p.y + HY, z0: p.z - HZ, z1: p.z + HZ });
+const activeIn = (s, m) => !s.gone && (!s.only || s.only === m);
+
+// 진행 저장
+let progress = { unlocked: 1, cleared: [] };
+try { const sv = JSON.parse(localStorage.getItem('dimPenguin')); if (sv && sv.unlocked) progress = sv; } catch (e) {}
+function saveProgress() { try { localStorage.setItem('dimPenguin', JSON.stringify(progress)); } catch (e) {} }
+
+// ================== 사운드 ==================
+let actx;
+function sfx(t) {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const S = { jump: [420, 720, .12, 'square'], switch: [180, 950, .4, 'sawtooth'], gem: [900, 1600, .15, 'triangle'],
+      hurt: [320, 70, .3, 'square'], stomp: [520, 180, .15, 'square'], deny: [140, 110, .25, 'square'],
+      cp: [600, 950, .25, 'triangle'], clear: [500, 1300, .7, 'triangle'], spring: [250, 1100, .3, 'sine'], dash: [700, 220, .18, 'sawtooth'],
+      key: [700, 1400, .3, 'triangle'], door: [120, 60, .6, 'square'], crumble: [200, 90, .25, 'square'] }[t];
+    const o = actx.createOscillator(), g = actx.createGain(), n = actx.currentTime;
+    o.type = S[3]; o.connect(g); g.connect(actx.destination);
+    o.frequency.setValueAtTime(S[0], n); o.frequency.exponentialRampToValueAtTime(S[1], n + S[2]);
+    g.gain.setValueAtTime(.07, n); g.gain.exponentialRampToValueAtTime(.001, n + S[2]);
+    o.start(n); o.stop(n + S[2] + .02);
+  } catch (e) {}
+}
+
+// ================== 배경 음악 ==================
+const bgm = { on: progress.music !== false, timer: null, step: 0, next: 0 };
+function bNote(freq, t, dur, type, vol) {
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.type = type; o.frequency.value = freq; o.connect(g); g.connect(actx.destination);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .01); g.gain.exponentialRampToValueAtTime(.0005, t + dur);
+  o.start(t); o.stop(t + dur + .02);
+}
+const ROOTS = [0, -3, -7, -5], MINOR = [false, true, false, false];
+function bgmTick() {
+  while (bgm.next < actx.currentTime + 0.25) {
+    const s = bgm.step, t = bgm.next, bar = Math.floor(s / 16) % 4, r = ROOTS[bar];
+    const f = n => 261.63 * Math.pow(2, n / 12);
+    if (s % 4 === 0) bNote(f(r - 24), t, .32, 'triangle', .07);
+    if (s % 8 === 6) bNote(f(r - 12), t, .15, 'triangle', .04);
+    const ch = MINOR[bar] ? [0, 3, 7, 12] : [0, 4, 7, 12];
+    if (s % 2 === 0) {
+      const n = r + ch[(s / 2) % 4] + (mode === '3D' ? 12 : 0);
+      bNote(f(n), t, .14, mode === '3D' ? 'triangle' : 'square', mode === '3D' ? .028 : .014);
+    }
+    if (s % 16 === 0 || s % 16 === 10) bNote(f(r + ch[2] + 12), t, .45, 'sine', .02);
+    bgm.step = (s + 1) % 64; bgm.next += 0.14;
+  }
+}
+function startBGM() {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+    if (bgm.timer) return;
+    bgm.next = actx.currentTime + .1; bgm.timer = setInterval(bgmTick, 60);
+  } catch (e) {}
+}
+function stopBGM() { clearInterval(bgm.timer); bgm.timer = null; }
+function setMusic(on) {
+  bgm.on = on; progress.music = on; saveProgress();
+  for (const id of ['muteBtn', 'muteBtnH']) $(id).textContent = on ? '🔊' : '🔇';
+  on ? startBGM() : stopBGM();
+}
+
+// ================== 파티클 ==================
+const PART = [];
+{
+  const geo = new THREE.BoxGeometry(.14, .14, .14);
+  for (let i = 0; i < 220; i++) {
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true }));
+    m.visible = false; scene.add(m);
+    PART.push({ m, v: new THREE.Vector3(), life: 0, max: 1 });
+  }
+}
+let partIdx = 0;
+function burst(pos, color, n, speed, up = 1, spread = 0) {
+  for (let i = 0; i < n; i++) {
+    const p = PART[partIdx = (partIdx + 1) % PART.length];
+    p.m.position.set(pos.x + (Math.random() - .5) * spread * 2, pos.y, pos.z + (Math.random() - .5) * spread * 2);
+    const a = Math.random() * Math.PI * 2, s = speed * (.4 + Math.random() * .6);
+    p.v.set(Math.cos(a) * s, up * (0.5 + Math.random()) * speed * .6, Math.sin(a) * s);
+    p.m.material.color.set(color); p.m.material.opacity = 1;
+    p.life = p.max = .45 + Math.random() * .4; p.m.visible = true; p.m.scale.setScalar(1);
+  }
+}
+function updateParticles(dt) {
+  for (const p of PART) {
+    if (p.life <= 0) continue;
+    p.life -= dt;
+    if (p.life <= 0) { p.m.visible = false; continue; }
+    p.v.y -= 9 * dt;
+    p.m.position.addScaledVector(p.v, dt);
+    const k = p.life / p.max;
+    p.m.scale.setScalar(.3 + k * .9); p.m.material.opacity = k;
+    p.m.rotation.x += dt * 6; p.m.rotation.y += dt * 4;
+  }
+}
+
+// ================== 배경 / 눈 ==================
+function rng(seed) { let s = seed * 9301 + 49297; return () => (s = (s * 9301 + 49297) % 233280) / 233280; }
+function buildBackdrop() {
+  if (backdrop) scene.remove(backdrop);
+  backdrop = new THREE.Group(); scene.add(backdrop);
+  const r = rng(stageIdx + 7);
+  let minX = Infinity, maxX = -Infinity;
+  for (const s of solids) { minX = Math.min(minX, s.x0); maxX = Math.max(maxX, s.x1); }
+  minX -= 40; maxX += 40;
+  const cloudM = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: .85 });
+  backdrop.userData.cloudM = cloudM;
+  const sph = new THREE.SphereGeometry(1, 12, 10);
+  for (let x = minX; x < maxX; x += 12 + r() * 10) {
+    const c = new THREE.Group();
+    for (let k = 0; k < 4; k++) {
+      const b = new THREE.Mesh(sph, cloudM);
+      b.scale.set(1.4 + r() * 1.4, .9 + r() * .7, 1); b.position.set(k * 1.6 - 2.4, r() * .6, 0); c.add(b);
+    }
+    c.position.set(x, 9 + r() * 12, -55 - r() * 10); c.userData.sp = .3 + r() * .5;
+    backdrop.add(c);
+  }
+  const base = new THREE.Color().setHSL(L.hue, .25, .72);
+  for (let x = minX; x < maxX; x += 14 + r() * 12) {
+    const hgt = 22 + r() * 24;
+    const mm = new THREE.MeshLambertMaterial({ color: base.clone().offsetHSL(0, 0, (r() - .5) * .08), transparent: true });
+    const m = new THREE.Mesh(new THREE.ConeGeometry(10 + r() * 8, hgt, 5), mm);
+    m.position.set(x, -14 + hgt / 2, -140 - r() * 25); m.rotation.y = r() * 3;
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 5), new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true }));
+    cap.scale.set(hgt * .16, hgt * .28, hgt * .16); cap.position.y = hgt / 2 - hgt * .14; m.add(cap);
+    m.userData.mtn = [mm, cap.material];
+    backdrop.add(m);
+  }
+  if (snow) { scene.remove(snow); snow = null; }
+  if (L.snow) {
+    const N = 600, pos = new Float32Array(N * 3);
+    for (let i = 0; i < N; i++) { pos[i * 3] = (Math.random() - .5) * 60; pos[i * 3 + 1] = (Math.random() - .5) * 36; pos[i * 3 + 2] = (Math.random() - .5) * 40; }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    snow = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 3, sizeAttenuation: false, transparent: true, opacity: .85 }));
+    scene.add(snow);
+  }
+}
+function updateBackdrop(dt) {
+  if (backdrop) for (const c of backdrop.children) if (c.userData.sp) c.position.x += c.userData.sp * dt;
+  if (snow) {
+    const a = snow.geometry.attributes.position, arr = a.array;
+    const cx = camTarget.x, cy = camTarget.y, cz = camTarget.z;
+    for (let i = 0; i < arr.length; i += 3) {
+      arr[i + 1] -= dt * (1.5 + (i % 7) * .2); arr[i] += Math.sin(time + i) * dt * .3;
+      if (arr[i + 1] < cy - 18) arr[i + 1] += 36; if (arr[i + 1] > cy + 18) arr[i + 1] -= 36;
+      if (arr[i] < cx - 30) arr[i] += 60; if (arr[i] > cx + 30) arr[i] -= 60;
+      if (arr[i + 2] < cz - 20) arr[i + 2] += 40; if (arr[i + 2] > cz + 20) arr[i + 2] -= 40;
+    }
+    a.needsUpdate = true;
+  }
+}
+
+// ================== 스테이지 생성 ==================
+const COL2 = new THREE.Color('#ff9f43'), COL3 = new THREE.Color('#3d8bff');
+function buildSolid(s) {
+  const w = s.x1 - s.x0, h = s.y1 - s.y0, d = s.z1 - s.z0, zc = (s.z0 + s.z1) / 2;
+  let col;
+  if (s.only === '2D') col = COL2.clone();
+  else if (s.only === '3D') col = COL3.clone();
+  else if (s.ice) col = new THREE.Color('#bfefff');
+  else if (s.move) col = new THREE.Color('#9aa3b5');
+  else if (s.crumble) col = new THREE.Color('#d9b26f');
+  else if (s.door) col = new THREE.Color('#c8902a');
+  else col = new THREE.Color().setHSL((L.hue + zc * 0.012 + 1) % 1, 0.45, 0.5);
+  const g = new THREE.Group();
+  const mats = [];
+  const mk = (geo, c, ex = {}) => { const m = new THREE.MeshStandardMaterial({ color: c, roughness: s.ice ? .15 : .85, ...ex }); mats.push(m); return new THREE.Mesh(geo, m); };
+  const body = mk(new THREE.BoxGeometry(w, h, d), col, s.ice ? { metalness: .1 } : {});
+  body.castShadow = body.receiveShadow = true;
+  const capH = Math.min(0.18, h * 0.3);
+  const capCol = s.spring ? new THREE.Color('#ff4d6d') : col.clone().offsetHSL(0, 0.1, s.ice ? 0.05 : 0.18);
+  const cap = mk(new THREE.BoxGeometry(w + .02, capH, d + .02), capCol, s.spring ? { emissive: 0x551020 } : {});
+  cap.position.y = h / 2 - capH / 2 + .01; cap.receiveShadow = true;
+  const lm = new THREE.LineBasicMaterial({ color: col.clone().multiplyScalar(0.45) }); mats.push(lm);
+  const edges = new THREE.LineSegments(new THREE.EdgesGeometry(body.geometry), lm);
+  g.add(body, cap, edges);
+  if (s.spring) {
+    for (const sx of [-w / 4, w / 4]) {
+      const coil = mk(new THREE.TorusGeometry(0.2, 0.05, 6, 12), 0xdddddd);
+      coil.rotation.x = Math.PI / 2; coil.position.set(sx, h / 2 + 0.05, 0); g.add(coil);
+    }
+  }
+  if (s.door) {
+    const lockM = new THREE.MeshStandardMaterial({ color: 0x5a3a08 }); mats.push(lockM);
+    for (const zz of [d / 2 + 0.02, -d / 2 - 0.02]) {
+      const hole = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.05, 16), lockM);
+      hole.rotation.x = Math.PI / 2; hole.position.set(0, Math.min(1.2, h / 2) - h / 2 + 1.2, zz); g.add(hole);
+    }
+    for (const yy of [-h / 2 + 0.6, -h / 2 + 2.2]) {
+      const band = mk(new THREE.BoxGeometry(w + 0.06, 0.12, d + 0.06), 0x7a5410); band.position.y = yy; g.add(band);
+    }
+  }
+  if (s.crumble) {
+    const crackM = new THREE.LineBasicMaterial({ color: 0x6b4a1c }); mats.push(crackM);
+    const pts = [];
+    for (let k = 0; k < 4; k++) { const x = -w / 2 + w * (k + .5) / 4; pts.push(new THREE.Vector3(x, h / 2 + .02, -d / 2), new THREE.Vector3(x + .3, h / 2 + .02, d / 2)); }
+    g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), crackM));
+  }
+  if (s.only) for (const m of mats) m.transparent = true;
+  s.mesh = g; s.mats = mats; s.body = body;
+  placeSolid(s);
+  world.add(g);
+}
+function placeSolid(s) { s.mesh.position.set((s.x0 + s.x1) / 2, (s.y0 + s.y1) / 2, (s.z0 + s.z1) / 2); }
+
+function loadStage(i) {
+  stageIdx = i; L = LEVELS[i];
+  scene.remove(world); world = new THREE.Group(); scene.add(world);
+  physT = 0;
+  solids = L.solids.map(s => ({ ...s, off: 0 }));
+  movers = solids.filter(s => s.move);
+  crumbles = solids.filter(s => s.crumble);
+  for (const s of solids) buildSolid(s);
+  buildBackdrop();
+  keyGot = 0;
+  keyItems = (L.keys || []).map(([x, y, z]) => {
+    const g = new THREE.Group(), km = new THREE.MeshStandardMaterial({ color: 0xffcc33, emissive: 0x8a5a00, metalness: .5, roughness: .3 });
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.07, 8, 20), km); ring.position.y = 0.25;
+    const shaft = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.55, 0.1), km); shaft.position.y = -0.15;
+    const t1 = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.08, 0.1), km); t1.position.set(0.1, -0.35, 0);
+    const t2 = t1.clone(); t2.position.y = -0.2;
+    g.add(ring, shaft, t1, t2); g.position.set(x, y, z); world.add(g);
+    return { pos: new THREE.Vector3(x, y, z), mesh: g, taken: false };
+  });
+
+  spikes = L.spikes.map(s => ({ ...s }));
+  const coneGeo = new THREE.ConeGeometry(0.28, 0.5, 6), coneMat = new THREE.MeshStandardMaterial({ color: 0xdfe6ee, metalness: .6, roughness: .3 });
+  for (const s of spikes) {
+    for (let x = s.x0 + 0.35; x < s.x1; x += 0.7) for (let z = s.z0 + 0.35; z < s.z1; z += 0.7) {
+      const c = new THREE.Mesh(coneGeo, coneMat); c.position.set(x, s.y0 + 0.25, z); c.castShadow = true; world.add(c);
+    }
+  }
+
+  enemies = L.enemies.map(e => {
+    const g = new THREE.Group();
+    const b = new THREE.Mesh(new THREE.BoxGeometry(1, 0.8, 1), new THREE.MeshStandardMaterial({ color: 0x9b3dff, roughness: .4 }));
+    b.position.y = 0.4; b.castShadow = true;
+    const eyeM = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    for (const sx of [-0.22, 0.22]) {
+      const ey = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.05), eyeM); ey.position.set(sx, 0.5, 0.51); g.add(ey);
+      const ey2 = ey.clone(); ey2.position.z = -0.51; g.add(ey2);
+    }
+    g.add(b); world.add(g);
+    return { ...e, x: (e.x0 + e.x1) / 2, dir: 1, alive: true, dying: 0, mesh: g };
+  });
+  const gemGeo = new THREE.OctahedronGeometry(0.32);
+  gems = L.gems.map(([x, y, z]) => {
+    const m = new THREE.Mesh(gemGeo, new THREE.MeshStandardMaterial({ color: 0x4df3ff, emissive: 0x1aa6c0, roughness: .2 }));
+    m.position.set(x, y, z); m.castShadow = true; world.add(m);
+    return { pos: new THREE.Vector3(x, y, z), mesh: m, taken: false };
+  });
+  cps = L.checkpoints.map(([x, top, z]) => {
+    const g = new THREE.Group();
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, 2.2), new THREE.MeshStandardMaterial({ color: 0xdddddd }));
+    pole.position.y = 1.1;
+    const flag = new THREE.Mesh(new THREE.BoxGeometry(.8, .5, .05), new THREE.MeshStandardMaterial({ color: 0x888888 }));
+    flag.position.set(.4, 1.9, 0);
+    g.add(pole, flag); g.position.set(x, top, z); world.add(g);
+    return { pos: new THREE.Vector3(x, top + HY + .01, z), flag, active: false };
+  });
+  {
+    const [x, top, z] = L.goal;
+    const g = new THREE.Group();
+    const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.7), new THREE.MeshStandardMaterial({ color: 0xffd23f, emissive: 0xc08a00, roughness: .2 }));
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.1, .07, 8, 40), new THREE.MeshBasicMaterial({ color: 0xfff3a0 }));
+    g.add(core, ring); g.position.set(x, top + 1.4, z); world.add(g);
+    goal = { pos: g.position, mesh: g, core, ring };
+  }
+  const [sx, sy, sz] = L.start;
+  respawnPt = { pos: new THREE.Vector3(sx, sy + HY + .01, sz), mode: L.mode };
+  hearts = 3; stageGems = 0; invuln = 0; stageTime = 0; player.dashT = 0; player.canDash = true;
+  spawn(respawnPt);
+  $('stageName').textContent = L.name.replace(/^[0-9]+[.] */, '');
+  showToast(L.name);
+  state = 'play'; $('muteBtn').classList.add('hidden');
+  if (bgm.on) startBGM();
+  updateHUD();
+}
+
+function spawn(pt) {
+  player.pos.copy(pt.pos); player.vel.set(0, 0, 0); player.grounded = false; player.ground = null; player.dashT = 0; player.canDash = true;
+  mode = pt.mode; modeT = modeTarget = mode === '3D' ? 1 : 0; switching = false;
+  updateCamera(0, true);
+}
+
+// ================== 차원 전환 ==================
+let denyTimer = 0;
+function toggleMode() {
+  if (state !== 'play' || switching) return;
+  const tm = mode === '2D' ? '3D' : '2D';
+  const b = pbox(player.pos);
+  if (solids.some(s => activeIn(s, tm) && hit(b, s, tm === '3D'))) {
+    sfx('deny'); denyTimer = 1.8;
+    $('mode').classList.remove('denied'); void $('mode').offsetWidth;
+    $('mode').classList.add('denied');
+    setTimeout(() => $('mode').classList.remove('denied'), 400);
+    if (navigator.vibrate) try { navigator.vibrate([30, 40, 30]); } catch (e) {}
+    return;
+  }
+  mode = tm;
+  if (mode === '2D') player.vel.z = 0;
+  modeTarget = mode === '3D' ? 1 : 0; switching = true;
+  sfx('switch'); updateHUD();
+  const fl = $('flash'); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go');
+  burst(player.pos, mode === '3D' ? 0x3d8bff : 0xff9f43, 18, 5, .6);
+}
+
+// ================== 물리 ==================
+function pushOut(s, d3) {
+  const p = player.pos, b = pbox(p);
+  const opts = [
+    [s.x1 - b.x0, 'x', 1], [b.x1 - s.x0, 'x', -1],
+    [s.y1 - b.y0, 'y', 1], [b.y1 - s.y0, 'y', -1],
+  ];
+  if (d3) opts.push([s.z1 - b.z0, 'z', 1], [b.z1 - s.z0, 'z', -1]);
+  opts.sort((a, c) => a[0] - c[0]);
+  const [pen, ax, sg] = opts[0];
+  p[ax] += sg * (pen + 1e-4);
+  if (ax === 'y' && sg > 0) { player.vel.y = Math.max(0, player.vel.y); }
+}
+
+function physics(dt) {
+  const d3 = mode === '3D', p = player.pos, v = player.vel;
+  physT += dt;
+
+  // 움직이는 발판
+  for (const s of movers) {
+    const m = s.move;
+    const no = m.dist * Math.sin(physT * m.speed);
+    const d = no - s.off; s.off = no;
+    s[m.ax + '0'] += d; s[m.ax + '1'] += d;
+    if (player.ground === s) p[m.ax] += d;
+    if (activeIn(s, mode) && hit(pbox(p), s, d3)) pushOut(s, d3);
+  }
+  for (const s of crumbles) {
+    if (s.crumbleT > 0) {
+      s.crumbleT -= dt;
+      if (s.crumbleT <= 0) {
+        s.gone = true; s.goneT = 3; sfx('crumble');
+        burst(new THREE.Vector3((s.x0 + s.x1) / 2, s.y1, (s.z0 + s.z1) / 2), 0xd9b26f, 14, 4, 2, (s.x1 - s.x0) / 2);
+      }
+    } else if (s.gone) {
+      s.goneT -= dt;
+      if (s.goneT <= 0 && !hit(pbox(p), s, false)) s.gone = false;
+    }
+  }
+
+  let ix = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+  let iz = d3 ? (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0) : 0;
+  // 터치 조이스틱 (아날로그)
+  if (stick.active) {
+    const dz = v => Math.abs(v) < 0.22 ? 0 : Math.sign(v) * Math.min(1, (Math.abs(v) - 0.22) / 0.6);
+    if (!ix) ix = dz(stick.x);
+    if (d3 && !iz) iz = dz(stick.y);
+  }
+  if (ix) player.face = Math.sign(ix);
+  const len = Math.max(1, Math.hypot(ix, iz));
+  const onIce = player.grounded && player.ground && player.ground.ice;
+  const acc = onIce ? 7 : player.grounded ? 60 : 30;
+  v.x = approach(v.x, ix / len * CFG.speed, acc * dt);
+  v.z = d3 ? approach(v.z, iz / len * CFG.speed, acc * dt) : 0;
+
+  player.coyote -= dt; player.jumpBuf -= dt;
+  if (player.jumpBuf > 0 && player.coyote > 0) {
+    v.y = CFG.jump; player.jumpBuf = 0; player.coyote = 0; sfx('jump');
+    burst(p.clone().setY(p.y - HY + .05), 0xffffff, 5, 2, .8);
+  }
+  // 배 미끄럼 대시
+  player.dashCD -= dt; player.dashReq -= dt;
+  if (player.dashReq > 0 && player.dashCD <= 0 && player.canDash && player.dashT <= 0) {
+    let ddx = ix, ddz = iz;
+    if (!ddx && !ddz) { if (d3) { ddx = Math.sin(player.rot); ddz = Math.cos(player.rot); } else ddx = player.face; }
+    if (!d3) { ddz = 0; if (!ddx) ddx = player.face; }
+    const l = Math.hypot(ddx, ddz) || 1;
+    player.dashDir.set(ddx / l, 0, ddz / l);
+    player.dashT = CFG.dashTime; player.dashCD = CFG.dashCD; player.dashReq = 0;
+    if (!player.grounded) player.canDash = false;
+    sfx('dash'); burst(p.clone().setY(p.y - .5), 0xffffff, 8, 3, 1);
+  }
+  const holding = keys.Space || keys.KeyK || touchJump;
+  if (player.dashT > 0) {
+    player.dashT -= dt;
+    v.x = player.dashDir.x * CFG.dash; v.z = d3 ? player.dashDir.z * CFG.dash : 0;
+    v.y = Math.max(0, v.y) * 0.5;
+    if (Math.random() < .5) burst(p.clone().setY(p.y - .3), 0xe8f6ff, 1, .5, .5);
+  } else
+  v.y -= CFG.g * dt * (!holding && v.y > 0 && !player.springing ? 2.2 : 1);
+  if (v.y <= 0) player.springing = false;
+  if (v.y < -30) v.y = -30;
+
+  const act = solids.filter(s => activeIn(s, mode));
+  // X
+  const dx = v.x * dt; p.x += dx;
+  for (const s of act) if (hit(pbox(p), s, d3)) {
+    if (dx > 0) p.x = s.x0 - HX - 1e-4; else if (dx < 0) p.x = s.x1 + HX + 1e-4;
+    v.x = 0;
+  }
+  // Z (3D에서만)
+  if (d3) {
+    const dz = v.z * dt; p.z += dz;
+    for (const s of act) if (hit(pbox(p), s, true)) {
+      if (dz > 0) p.z = s.z0 - HZ - 1e-4; else if (dz < 0) p.z = s.z1 + HZ + 1e-4;
+      v.z = 0;
+    }
+  }
+  // Y
+  const dy = v.y * dt; p.y += dy;
+  const wasGrounded = player.grounded, fallV = v.y;
+  player.grounded = false; player.ground = null;
+  let cands = [];
+  for (const s of act) if (hit(pbox(p), s, d3)) {
+    if (dy <= 0) { p.y = s.y1 + HY; v.y = 0; player.grounded = true; cands.push(s); }
+    else { p.y = s.y0 - HY - 1e-4; v.y = 0; }
+  }
+  if (player.grounded) {
+    player.coyote = 0.1; player.canDash = true;
+    if (!wasGrounded && fallV < -8) burst(p.clone().setY(p.y - HY + .05), 0xffffff, 8, 2.5, 1.2);
+    cands = cands.filter(s => Math.abs(s.y1 - (p.y - HY)) < 1e-3);
+    for (const s of cands) if (s.crumble && !(s.crumbleT > 0)) s.crumbleT = 0.55;
+    if (cands.length) {
+      let g = cands.find(s => p.z + HZ > s.z0 && p.z - HZ < s.z1);
+      if (!g) {
+        let bd = Infinity;
+        for (const s of cands) { const d = Math.abs((s.z0 + s.z1) / 2 - p.z); if (d < bd) { bd = d; g = s; } }
+        // 2D에서는 밟고 있는 블록의 깊이로 펭귄을 옮긴다
+        if (!d3) p.z = Math.min(Math.max(p.z, g.z0 + HZ), g.z1 - HZ);
+      }
+      player.ground = g;
+      if (cands.some(s => s.spring)) {
+        v.y = CFG.spring; player.grounded = false; player.ground = null; player.coyote = 0; player.springing = true; sfx('spring');
+        burst(p.clone().setY(p.y - HY), 0xff4d6d, 10, 4, 3);
+      }
+    }
+  }
+
+  if (p.y < -15) { die(); return; }
+
+  // 가시
+  const pb = pbox(p);
+  const shrink = { x0: pb.x0 + .1, x1: pb.x1 - .1, y0: pb.y0, y1: pb.y1, z0: pb.z0 + .1, z1: pb.z1 - .1 };
+  for (const s of spikes) if (hit(shrink, s, d3)) { die(); return; }
+
+  // 적
+  for (const e of enemies) {
+    if (!e.alive) continue;
+    e.x += e.dir * 2.2 * dt;
+    if (e.x > e.x1) { e.x = e.x1; e.dir = -1; } else if (e.x < e.x0) { e.x = e.x0; e.dir = 1; }
+    const eb = { x0: e.x - .5, x1: e.x + .5, y0: e.y, y1: e.y + .8, z0: e.z - .5, z1: e.z + .5 };
+    if (hit(pb, eb, d3)) {
+      if (player.dashT > 0 || (v.y < 0 && p.y - HY > e.y + 0.35)) {
+        e.alive = false; e.dying = 0.3; if (player.dashT <= 0) v.y = 9; sfx('stomp');
+        burst(new THREE.Vector3(e.x, e.y + .4, e.z), 0xb36bff, 14, 5, 3);
+      } else if (invuln <= 0) {
+        hurt(Math.sign(p.x - e.x) || 1);
+        if (state !== 'play') return;
+      }
+    }
+  }
+
+  // 보석 / 체크포인트 / 골
+  const near = (q, r) => {
+    const ddx = q.x - p.x, ddy = q.y - p.y, ddz = q.z - p.z;
+    return (d3 ? ddx * ddx + ddy * ddy + ddz * ddz : ddx * ddx + ddy * ddy) < r * r;
+  };
+  for (const g of gems) if (!g.taken && near(g.pos, 1)) {
+    g.taken = true; g.mesh.visible = false; stageGems++; sfx('gem'); updateHUD();
+    burst(g.pos, 0x4df3ff, 12, 3.5, 2);
+  }
+  for (const k of keyItems) if (!k.taken && near(k.pos, 1.1)) {
+    k.taken = true; k.mesh.visible = false; keyGot++; sfx('key'); updateHUD();
+    burst(k.pos, 0xffcc33, 16, 4, 2.5);
+    if (keyGot === keyItems.length) {
+      for (const s of solids) if (s.door) { s.gone = true; s.perma = true; }
+      sfx('door'); showToast('🔓 문이 열렸다!', 1400);
+    } else showToast(`🔑 열쇠 ${keyGot} / ${keyItems.length}`, 1000);
+  }
+  for (const c of cps) if (!c.active && near(c.pos, 1.3)) {
+    c.active = true; c.flag.material.color.set(0x3ddc84);
+    respawnPt = { pos: c.pos.clone(), mode }; sfx('cp'); showToast('체크포인트!', 900);
+    burst(c.pos.clone().setY(c.pos.y + 1), 0x3ddc84, 12, 3, 2);
+  }
+  if (near(goal.pos, 1.5)) stageClear();
+}
+
+function hurt(dir) {
+  hearts--; invuln = 1.3; sfx('hurt');
+  player.vel.y = 7; player.vel.x = dir * 6;
+  updateHUD();
+  if (hearts <= 0) gameOver();
+}
+function die() {
+  hearts--; sfx('hurt'); updateHUD();
+  burst(player.pos.clone(), 0xff4d6d, 16, 5, 3);
+  if (navigator.vibrate) try { navigator.vibrate(80); } catch (e) {}
+  if (hearts <= 0) { gameOver(); return; }
+  invuln = 1.3; spawn(respawnPt);
+}
+function gameOver() { state = 'over'; $('over').classList.remove('hidden'); }
+function stageClear() {
+  state = 'clear'; sfx('clear');
+  totalGems += stageGems;
+  if (!progress.cleared.includes(stageIdx)) progress.cleared.push(stageIdx);
+  progress.unlocked = Math.max(progress.unlocked, Math.min(LEVELS.length, stageIdx + 2));
+  progress.best = progress.best || {};
+  progress.best[stageIdx] = Math.max(progress.best[stageIdx] || 0, stageGems);
+  progress.time = progress.time || {};
+  const prevT = progress.time[stageIdx], newRec = !prevT || stageTime < prevT;
+  if (newRec) progress.time[stageIdx] = stageTime;
+  saveProgress();
+  if (stageIdx === LEVELS.length - 1) {
+    $('endInfo').innerHTML = `펭귄은 ${LEVELS.length}개의 차원을 모두 여행했다!<br>이번 여정에서 모은 보석: <b>${totalGems}</b>개`;
+    $('ending').classList.remove('hidden');
+  } else {
+    $('clearGems').innerHTML = L.gems.map((_, i) => `<i class="${i < stageGems ? 'got' : ''}" style="animation-delay:${0.15 + i * 0.12}s"></i>`).join('');
+    $('clearInfo').innerHTML = (stageGems === L.gems.length ? '✨ 보석을 모두 모았다! 완벽해!' : `보석 <b>${stageGems} / ${L.gems.length}</b> 획득`) +
+      `<br>⏱ ${fmtTime(stageTime)}${newRec ? ' <b style="color:#ffd23f">🏅 신기록!</b>' : ` (최고 ${fmtTime(prevT)})`}`;
+    $('clear').classList.remove('hidden');
+  }
+}
+
+// ================== 카메라 ==================
+function updateCamera(dt, snap) {
+  const p = player.pos;
+  const k = snap ? 1 : 1 - Math.exp(-7 * dt);
+  camTarget.x += (p.x - camTarget.x) * k;
+  camTarget.y += (p.y + 0.8 - camTarget.y) * k;
+  camTarget.z += (p.z - camTarget.z) * (snap ? 1 : 1 - Math.exp(-5 * dt));
+  const e = modeT * modeT * (3 - 2 * modeT);
+  const fov = Math.exp(lerp(Math.log(1.2), Math.log(55), e));
+  const a = innerWidth / innerHeight;
+  // 세로 화면에서는 시야를 넓혀서 좌우가 너무 좁아지지 않게
+  const H2 = Math.max(VIEW_H2, 10 / a), H3 = Math.max(VIEW_H3, 8 / a);
+  const H = lerp(H2, H3, e);
+  const dist = H / Math.tan(fov * Math.PI / 360);
+  const dir = new THREE.Vector3(0, lerp(0, 0.6, e), 1).normalize();
+  camera.fov = fov; camera.near = Math.max(0.3, dist - 60); camera.far = dist + 300;
+  camera.position.copy(camTarget).addScaledVector(dir, dist);
+  camera.lookAt(camTarget);
+  camera.updateProjectionMatrix();
+  Object.assign(ortho, { left: -H2 * a, right: H2 * a, top: H2, bottom: -H2 });
+  ortho.position.set(camTarget.x, camTarget.y, camTarget.z + 500);
+  ortho.lookAt(camTarget.x, camTarget.y, camTarget.z);
+  ortho.updateProjectionMatrix();
+  sun.position.set(p.x + 8, p.y + 20, p.z + 12);
+  sun.target.position.copy(p);
+  scene.background.copy(BG2).lerp(BG3, e);
+  // 2D에서는 먼 산을 숨기고 구름은 옅게 (발판으로 착각하지 않게)
+  if (backdrop) for (const c of backdrop.children) {
+    if (c.userData.mtn) { c.visible = e > .02; for (const m of c.userData.mtn) m.opacity = e; }
+  }
+  if (backdrop && backdrop.userData.cloudM) backdrop.userData.cloudM.opacity = .35 + .5 * e;
+  // 차원 전용 블록의 투명도
+  for (const s of solids) if (s.only) {
+    const pres = s.only === '3D' ? e : 1 - e;
+    const op = 0.12 + 0.88 * pres;
+    for (const m of s.mats) { m.opacity = op; m.depthWrite = pres > 0.5; }
+    s.body.castShadow = pres > 0.5;
+  }
+}
+
+// ================== HUD ==================
+let toastTimer;
+function showToast(text, ms = 1600) {
+  const t = $('toast'); t.textContent = text; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), ms);
+}
+const HEART_SVG = '<svg class="heart" viewBox="0 0 24 22"><path d="M12 20.5 3.2 12.1A5.3 5.3 0 0 1 12 4.6a5.3 5.3 0 0 1 8.8 7.5Z"/></svg>';
+let shownHearts = -1, shownGems = -1;
+function updateHUD() {
+  const hb = $('hearts');
+  if (hb.children.length !== 3) hb.innerHTML = HEART_SVG.repeat(3);
+  [...hb.children].forEach((el, i) => {
+    const empty = i >= hearts;
+    if (empty && !el.classList.contains('empty') && shownHearts > hearts) { el.classList.remove('lost'); void el.offsetWidth; el.classList.add('lost'); }
+    el.classList.toggle('empty', empty);
+  });
+  shownHearts = hearts;
+  $('gemTxt').textContent = `${stageGems} / ${L.gems.length}`;
+  if (stageGems > shownGems && shownGems >= 0) { const g = $('gems'); g.classList.remove('bump'); void g.offsetWidth; g.classList.add('bump'); }
+  shownGems = stageGems;
+  $('stageNum').textContent = stageIdx + 1;
+  const kb = $('keysBox'); kb.classList.toggle('hidden', !keyItems.length);
+  kb.classList.toggle('done', keyItems.length > 0 && keyGot === keyItems.length);
+  $('keyTxt').textContent = `${keyGot} / ${keyItems.length}`;
+  for (const id of ['mode', 'btnSwitch']) { const m = $(id); m.classList.toggle('d2', mode === '2D'); m.classList.toggle('d3', mode === '3D'); }
+  $('stickBase').classList.toggle('v2', mode === '2D');
+}
+// 터치 기기에서는 힌트의 키 표시를 버튼 표시로 바꾼다
+function touchify(html) {
+  if (!isTouch) return html;
+  return html
+    .replace(/<kbd>A<\/kbd><kbd>D<\/kbd>(\(←→\))?/g, '<span class="tIco m">◀ ▶</span> 조이스틱')
+    .replace(/<kbd>W<\/kbd><kbd>S<\/kbd>(\(↑↓\))?/g, '<span class="tIco m">▲ ▼</span> 조이스틱')
+    .replace(/<kbd>S<\/kbd>(\(↓\))?/g, '조이스틱 <span class="tIco m">▼</span>')
+    .replace(/<kbd>D<\/kbd>/g, '<span class="tIco m">▶</span>')
+    .replace(/<kbd>Space<\/kbd>/g, '<span class="tIco j">▲ 점프</span>')
+    .replace(/<kbd>C<\/kbd>로?/g, '<span class="tIco d">💨 대시</span> 버튼으로')
+    .replace(/<kbd>F<\/kbd>를/g, '<span class="tIco s">⇄</span> 버튼을')
+    .replace(/<kbd>F<\/kbd>로?/g, '<span class="tIco s">⇄</span> 버튼으로');
+}
+function updateHint() {
+  const h = $('hint');
+  let text = '';
+  if (denyTimer > 0) text = '⚠️ 다른 차원의 무언가와 겹쳐서 <b>전환할 수 없다!</b> 트인 곳으로 이동하자';
+  else {
+    const x = player.pos.x;
+    const f = L.hints.find(t => x >= t.x0 && x < t.x1 && (!t.mode || t.mode === mode));
+    if (f) text = touchify(f.text);
+  }
+  h.classList.toggle('warn', denyTimer > 0);
+  if (text) { if (h.dataset.t !== text) { h.dataset.t = text; $('hintTxt').innerHTML = text; } h.classList.add('show'); }
+  else h.classList.remove('show');
+}
+function fmtTime(t) { const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1); }
+function updateProgress() {
+  const x0 = L.start[0], x1 = L.goal[0];
+  const t = Math.max(0, Math.min(1, (player.pos.x - x0) / (x1 - x0)));
+  $('progFill').style.width = (t * 100) + '%';
+  $('progPeng').style.left = (t * 100) + '%';
+}
+
+// ================== 메인 루프 ==================
+let last = performance.now();
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min((now - last) / 1000, 1 / 20); last = now; time += dt;
+
+  if (state === 'play') {
+    if (switching) {
+      modeT = approach(modeT, modeTarget, dt / CFG.switchTime);
+      if (modeT === modeTarget) switching = false;
+    } else {
+      const steps = Math.ceil(dt / (1 / 120));
+      for (let i = 0; i < steps && state === 'play' && !switching; i++) physics(dt / steps);
+    }
+    invuln -= dt; denyTimer -= dt; stageTime += dt;
+    updateHint(); updateProgress();
+    $('timeTxt').textContent = fmtTime(stageTime);
+    $('btnDash').classList.toggle('cd', player.dashCD > 0 || !player.canDash);
+  }
+
+  updateParticles(dt); updateBackdrop(dt);
+  if (L) {
+    for (const s of movers) placeSolid(s);
+    for (const s of crumbles) {
+      placeSolid(s);
+      s.mesh.visible = !s.gone;
+      if (s.crumbleT > 0) s.mesh.position.x += (Math.random() - .5) * .12;
+      if (!s.gone && !(s.crumbleT > 0)) s.mesh.scale.setScalar(Math.min(1, s.mesh.scale.x + dt * 4));
+      else if (s.gone) s.mesh.scale.setScalar(.2);
+    }
+    for (const s of solids) if (s.door && s.gone) {
+      s.mesh.scale.y = Math.max(.01, s.mesh.scale.y - dt * 1.5);
+      s.mesh.position.y = s.y0 + (s.y1 - s.y0) * s.mesh.scale.y / 2;
+      if (s.mesh.scale.y <= .01) s.mesh.visible = false;
+    }
+    for (const k of keyItems) if (!k.taken) { k.mesh.rotation.y += dt * 2.5; k.mesh.position.y = k.pos.y + Math.sin(time * 3) * .12; }
+    for (const g of gems) if (!g.taken) { g.mesh.rotation.y += dt * 2; g.mesh.position.y = g.pos.y + Math.sin(time * 3 + g.pos.x) * 0.12; }
+    for (const e of enemies) {
+      if (e.alive) {
+        const s = 1 + Math.sin(time * 10 + e.x0) * 0.08;
+        e.mesh.scale.set(1 / s, s, 1 / s);
+        e.mesh.position.set(e.x, e.y, e.z);
+        e.mesh.rotation.y = e.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+      } else if (e.dying > 0) {
+        e.dying -= dt; e.mesh.scale.set(1.4, Math.max(0.05, e.dying / 0.3) * 0.3, 1.4);
+        if (e.dying <= 0) e.mesh.visible = false;
+      }
+    }
+    goal.core.rotation.y += dt * 1.5; goal.ring.rotation.x = time; goal.ring.rotation.y = time * 0.7;
+    goal.mesh.position.y = L.goal[1] + 1.4 + Math.sin(time * 2) * 0.15;
+  }
+
+  // 펭귄 애니메이션
+  const v = player.vel;
+  let targetRot = player.rot;
+  if (mode === '2D' && Math.abs(v.x) > 0.1) targetRot = v.x > 0 ? 0.9 : -0.9;
+  else if (mode === '3D' && Math.hypot(v.x, v.z) > 0.5) targetRot = Math.atan2(v.x, v.z);
+  let diff = targetRot - player.rot;
+  while (diff > Math.PI) diff -= Math.PI * 2;
+  while (diff < -Math.PI) diff += Math.PI * 2;
+  player.rot += diff * Math.min(1, dt * 14);
+  peng.rotation.y = player.rot;
+  peng.position.copy(player.pos);
+  const moving = Math.hypot(v.x, v.z) > 0.5;
+  pengBody.rotation.z = player.grounded && moving ? Math.sin(time * 16) * 0.14 : pengBody.rotation.z * 0.8;
+  for (const f of flippers) {
+    const sd = f.userData.side;
+    f.rotation.z = player.grounded ? sd * (0.25 + (moving ? Math.abs(Math.sin(time * 16)) * 0.2 : 0)) : sd * (0.9 + Math.sin(time * 30) * 0.4);
+  }
+  const sq = player.grounded ? 1 : 1 + Math.min(0.15, Math.abs(v.y) * 0.01);
+  peng.scale.set(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq));
+  peng.visible = invuln <= 0 || Math.floor(time * 15) % 2 === 0;
+
+  if (L) updateCamera(dt, false);
+  const use2D = modeT === 0 && !switching;
+  renderer.render(scene, use2D ? ortho : camera);
+}
+requestAnimationFrame(frame);
+
+// ================== 메뉴 / 입력 ==================
+const STAGE_ICONS = ['🌅', '🪜', '👻', '🦘', '🧊', '🚪', '🗼', '🏔️', '🌨️', '🔑', '💨', '💠', '🏠'];
+function buildStageGrid() {
+  const grid = $('stageGrid'); grid.innerHTML = '';
+  const best = progress.best || {};
+  LEVELS.forEach((lv, i) => {
+    const b = document.createElement('button');
+    const locked = i >= progress.unlocked;
+    b.className = 'card' + (progress.cleared.includes(i) ? ' done' : '');
+    b.disabled = locked;
+    const nm = lv.name.replace(/^\d+\.\s*/, '');
+    b.innerHTML = `<span class="no">${i + 1}</span><span class="ico">${locked ? '🔒' : STAGE_ICONS[i]}</span><span class="nm">${nm}</span>` +
+      `<span class="gm">💎 ${best[i] || 0} / ${lv.gems.length}${progress.time && progress.time[i] ? ' · ⏱' + fmtTime(progress.time[i]) : ''}</span>`;
+    b.onclick = () => startAt(i);
+    grid.appendChild(b);
+  });
+}
+function hideOverlays() { for (const id of ['title', 'clear', 'over', 'ending']) $(id).classList.add('hidden'); }
+function startAt(i) { totalGems = 0; hideOverlays(); $('hud').classList.remove('hidden'); loadStage(i); }
+function toTitle() {
+  hideOverlays(); $('hud').classList.add('hidden'); buildStageGrid();
+  $('title').classList.remove('hidden'); state = 'title'; $('muteBtn').classList.remove('hidden');
+}
+function onEnter() {
+  if (!$('ending').classList.contains('hidden')) toTitle();
+  else if (state === 'title') startAt(Math.min(progress.unlocked, LEVELS.length) - 1);
+  else if (state === 'clear') { hideOverlays(); loadStage(stageIdx + 1); }
+  else if (state === 'over') { hideOverlays(); loadStage(stageIdx); }
+}
+$('startBtn').onclick = () => startAt(Math.min(progress.unlocked, LEVELS.length) - 1);
+$('nextBtn').onclick = () => { hideOverlays(); loadStage(stageIdx + 1); };
+$('retryBtn').onclick = () => { hideOverlays(); loadStage(stageIdx); };
+$('againBtn').onclick = toTitle;
+$('menuBtn1').onclick = toTitle;
+$('muteBtn').onclick = () => setMusic(!bgm.on);
+$('muteBtnH').onclick = () => setMusic(!bgm.on);
+setMusic(bgm.on); stopBGM();
+$('menuBtn2').onclick = toTitle;
+$('pauseBtn').onclick = () => { if (state === 'play') toTitle(); };
+$('restartBtn').onclick = () => { if (state === 'play') loadStage(stageIdx); };
+
+// ================== 터치 컨트롤 ==================
+let isTouch = false, touchJump = false;
+const stick = { active: false, id: null, cx: 0, cy: 0, x: 0, y: 0 };
+function enableTouch() {
+  if (isTouch) return;
+  isTouch = true; document.body.classList.add('touch');
+  sun.shadow.mapSize.set(1024, 1024); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
+  const hb = $('hint'); delete hb.dataset.t;
+}
+if (/[?&]touch/.test(location.search) || matchMedia('(pointer:coarse)').matches || navigator.maxTouchPoints > 0 && !matchMedia('(pointer:fine)').matches) enableTouch();
+addEventListener('touchstart', enableTouch, { passive: true });
+
+const zone = $('stickZone'), base = $('stickBase'), knob = $('stickKnob');
+function stickMove(px, py) {
+  const R = base.offsetWidth / 2;
+  let dx = px - stick.cx, dy = py - stick.cy;
+  const d = Math.hypot(dx, dy);
+  if (d > R) { dx *= R / d; dy *= R / d; }
+  stick.x = dx / R; stick.y = dy / R;
+  knob.style.transform = `translate(${dx}px,${dy}px)`;
+}
+zone.addEventListener('pointerdown', e => {
+  if (stick.active) return;
+  e.preventDefault();
+  zone.setPointerCapture(e.pointerId);
+  stick.active = true; stick.id = e.pointerId;
+  // 누른 곳으로 조이스틱이 따라온다
+  const zr = zone.getBoundingClientRect(), R = base.offsetWidth / 2;
+  const cx = Math.max(zr.left + R + 8, Math.min(e.clientX, zr.right - R - 8));
+  const cy = Math.max(zr.top + R + 8, Math.min(e.clientY, zr.bottom - R - 8));
+  base.style.left = (cx - zr.left - R) + 'px'; base.style.bottom = (zr.bottom - cy - R) + 'px';
+  const br = base.getBoundingClientRect();
+  stick.cx = br.left + R; stick.cy = br.top + R;
+  stickMove(e.clientX, e.clientY);
+});
+zone.addEventListener('pointermove', e => { if (stick.active && e.pointerId === stick.id) { e.preventDefault(); stickMove(e.clientX, e.clientY); } });
+function stickEnd(e) {
+  if (e.pointerId !== stick.id) return;
+  stick.active = false; stick.id = null; stick.x = stick.y = 0;
+  knob.style.transform = ''; base.style.left = ''; base.style.bottom = '';
+}
+zone.addEventListener('pointerup', stickEnd);
+zone.addEventListener('pointercancel', stickEnd);
+
+function holdBtn(el, down, up) {
+  el.addEventListener('pointerdown', e => { e.preventDefault(); el.setPointerCapture(e.pointerId); el.classList.add('on'); down(); });
+  const end = () => { el.classList.remove('on'); up && up(); };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+  el.addEventListener('contextmenu', e => e.preventDefault());
+}
+holdBtn($('btnJump'), () => { touchJump = true; if (state === 'play') player.jumpBuf = 0.12; }, () => { touchJump = false; });
+holdBtn($('btnSwitch'), () => toggleMode());
+holdBtn($('btnDash'), () => { if (state === 'play') player.dashReq = 0.12; });
+document.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('gesturestart', e => e.preventDefault());
+document.addEventListener('dblclick', e => e.preventDefault());
+
+addEventListener('keydown', e => {
+  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+  if (e.code === 'Enter') { onEnter(); return; }
+  if (e.code === 'Escape' && state === 'play') { toTitle(); return; }
+  if (e.repeat) return;
+  keys[e.code] = true;
+  if (state !== 'play') return;
+  if (e.code === 'Space' || e.code === 'KeyK') player.jumpBuf = 0.12;
+  if (e.code === 'KeyF' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') toggleMode();
+  if (e.code === 'KeyC' || e.code === 'KeyX' || e.code === 'KeyL') player.dashReq = 0.12;
+  if (e.code === 'KeyM') setMusic(!bgm.on);
+  if (e.code === 'KeyR') loadStage(stageIdx);
+});
+addEventListener('keyup', e => { keys[e.code] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; touchJump = false; });
+addEventListener('resize', () => {
+  renderer.setSize(innerWidth, innerHeight);
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+});
+
+// 타이틀 배경용 미리보기
+buildStageGrid();
+loadStage(0); state = 'title'; $('toast').classList.remove('show');
+</script>
+</body>
+</html>
